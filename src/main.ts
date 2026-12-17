@@ -60,6 +60,10 @@ const cameraPosEl = getEl<HTMLDivElement>('camera-pos');
 const observerEl = getEl<HTMLSpanElement>('observer');
 const dateInput = getEl<HTMLInputElement>('load-date');
 const loadButton = getEl<HTMLButtonElement>('load-horizons');
+if (!import.meta.env.DEV) {
+  dateInput.closest('label')?.remove();
+  loadButton.remove();
+}
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
