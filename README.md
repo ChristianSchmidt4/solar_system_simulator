@@ -1,0 +1,125 @@
+# Sonnensystem-Simulator
+
+Webbasierte 3D-Simulation der Himmelskörper im Sonnensystem. Die Anwendung läuft
+komplett im Browser: Es gibt keine Server-Logik. Alle Positionen berechnet die enthaltene
+N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physik, Körperdaten und Zeit.
+
+## Funktionen
+
+- Sonne, acht Planeten, Ceres, Pluto und 37 Monde (48 Körper) als 3D-Modelle (three.js)
+- Newtonsche N-Körper-Simulation (Velocity-Verlet) mit Anfangszuständen von JPL Horizons
+- Start aus einem mitgelieferten Snapshot (`public/data/snapshot.json`), ohne Netzwerkzugriff
+- Optional: Anfangszustände für ein beliebiges Datum zur Laufzeit von JPL Horizons laden (nur im Dev-Server)
+- Zeitraffer von 0,01 bis 1000 Tagen pro Sekunde (bei hoher Last begrenzt), Pause per Button oder Leertaste
+- Aufklappbare Körperliste (Planeten mit ihren Monden) zum Fokussieren, alternativ per Mausklick
+  (mit Strg+Klick wird der Körper zum Beobachter: die Kamera fliegt mit ihm mit, der Körper selbst wird nicht gezeichnet; Bahnspur und Monde bleiben sichtbar. Im Infobereich lässt sich der Beobachter über „Als Beobachter setzen“ bzw. „Beobachter lösen“ umschalten. Das 👁 in der Körperliste markiert ihn.)
+- Für den fokussierten Körper: Infotext sowie live Entfernung und Geschwindigkeit relativ zum Eltern-Körper
+- Checkbox „Debug-Modus“: blendet im Infotext die Position des fokussierten Körpers (Ekliptik, Ursprung Baryzentrum) sowie seine Entfernung zum Beobachter ein (ist ein Körper als Beobachter gesetzt, steht dort „Entfernung zu <Name>“); Position und Entfernung sind adaptiv formatiert. Darunter zeigt ein kleines Liniendiagramm die Entfernung zum Beobachter über die Zeit, ohne Zeitbegrenzung (Datum auf der Zeitachse). Beim Überfahren mit der Maus zeigt ein Tooltip Entfernung und Zeitpunkt (UTC) des nächsten Messpunkts. Es wird beim Wechsel des Fokus geleert; Strg+Klick löscht es nicht. Außerdem zeigt jeder sichtbare Körper im Debug-Modus einen 3D-Pfeil (Zylinder und Kegel) in seiner Farbe mit 25 % Deckkraft. Er zeigt in Richtung der Geschwindigkeit relativ zum Eltern-Körper, seine Länge wächst mit dem Betrag.
+- Jeder Planet, Zwergplanet und Mond lässt sich in der Liste einzeln ausblenden; beim Ausblenden eines Planeten werden auch seine Monde ausgeblendet. Der Sammel-Schalter für Monde wirkt auf alle Monde. Ausgeblendete Körper werden weiter berechnet.
+- Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Die Zoomgrenzen (Mindest- und Höchstabstand zum Fokus) gelten weiterhin und korrigieren die Position beim nächsten Frame.
+- Ein-/ausblendbare Bahnspuren und Namensschilder
+- Saturnringe
+- Der Zustand bleibt über Neuladen erhalten (Browser-Speicher `localStorage`): Simulationszeitpunkt, Positionen und Geschwindigkeiten aller Körper, Zeitraffer, Pause, Anzeige-Checkboxen, ausgeblendete Körper, Fokus, Beobachter und Kamera. Gespeichert wird bei jedem Zustandswechsel und alle 5 Sekunden. Bahnspuren und Entfernungsdiagramm werden nicht gespeichert.
+  - Der Eintrag liegt pro Browser und Adresse (Protokoll, Host, Port). Ein anderer Browser oder ein Inkognito-Fenster sieht ihn nicht.
+  - Beim Start wird der gespeicherte Stand nur übernommen, wenn er vollständig und gültig ist. Sonst wird der Snapshot geladen.
+  - Ein Abruf von JPL Horizons ersetzt den gespeicherten Zeitpunkt und die Zustände beim nächsten Speichern.
+  - Zum Zurücksetzen die Website-Daten für die Adresse löschen oder den Schlüssel `sonnensystem-simulator:zustand` entfernen.
+
+## Technik
+
+- TypeScript (strict)
+- [three.js](https://threejs.org/) für Rendering und Steuerung
+- [Vite](https://vite.dev/) als Dev-Server und Bundler
+- [Vitest](https://vitest.dev/) für Tests
+
+## Voraussetzungen
+
+- Node.js 22 oder neuer
+- npm
+
+## Installation und Start
+
+```bash
+npm install
+npm run dev
+```
+
+Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) öffnen.
+
+## Skripte
+
+| Befehl            | Zweck                                          |
+| ----------------- | ---------------------------------------------- |
+| `npm run dev`     | Entwicklungsserver mit Hot Reload              |
+| `npm run build`   | Typprüfung und Produktionsbuild nach `dist/`   |
+| `npm run preview` | Produktionsbuild lokal ansehen                 |
+| `npm run typecheck` | Nur TypeScript-Typprüfung                    |
+| `npm test`        | Unit-Tests einmal ausführen                    |
+| `npm run test:live` | Engine-Tests gegen die echte Horizons-API    |
+| `npm run snapshot` | Anfangszustände neu von Horizons laden (`-- 2026-06-01` für ein Datum) |
+| `npm run build:engine` | Engine nach `engine/dist/` übersetzen     |
+
+## Bedienung
+
+| Eingabe                | Aktion                          |
+| ---------------------- | ------------------------------- |
+| Linke Maustaste ziehen | Kamera drehen (blendet das Ekliptik-Raster ein) |
+| Mausrad                | Zoomen                          |
+| Rechte Maustaste ziehen| Verschieben                     |
+| Klick auf Körper       | Körper fokussieren              |
+| Strg + Klick auf Körper | Körper als Beobachter setzen (Kamera fliegt mit, Körper wird ausgeblendet) |
+| Klick in der Körperliste | Körper fokussieren (▸ klappt Monde auf) |
+| Strg + Klick in der Körperliste | Körper als Beobachter setzen (Kamera fliegt mit, Körper wird ausgeblendet) |
+| Leertaste              | Pause umschalten                |
+
+## Projektstruktur
+
+```
+index.html              HTML-Gerüst und UI-Elemente
+engine/                 Eigenständige N-Körper-Engine, siehe engine/README.md
+public/data/            Statischer Snapshot der Anfangszustände (npm run snapshot)
+scripts/                Skript zum Erzeugen des Snapshots
+src/
+  main.ts               Einstiegspunkt: Renderer, Kamera, UI, Animationsschleife
+  style.css             Styles für Overlay und Labels
+  simulation/           Anbindung an die Engine, ohne three.js (gut testbar)
+    bodyTree.ts         Eltern-Kind-Baum für die Körperliste
+    format.ts           Formatierung von Entfernung und Geschwindigkeit
+    bodies.ts           Darstellungsdaten, Körperart (Stern, Planet, Zwergplanet, Mond); Name, Radius, Eltern-Körper stammen aus dem Engine-Katalog
+    runner.ts           Zeitschritt-Wahl und Schrittbudget pro Frame
+    layout.ts           Maßstab und Darstellungsversatz der Monde
+    trail.ts            Ringpuffer für Bahnspuren
+    snapshot.ts         Laden und Prüfen des Snapshots
+    time.ts             Datumsformat aus der Engine-Epoche
+    persistence.ts      Speichern und Wiederherstellen des Zustands im Browser
+  scene/                three.js-Darstellung
+    solarSystem.ts      Aufbau der Szene, Bahnspuren, Ringe, Positionsupdate
+    starfield.ts        Sternenhimmel
+tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/tests/)
+```
+
+## Hinweise zu Maßstab und Daten
+
+- Planetenabstände sind maßstäblich (1 AU = 100 Szenen-Einheiten), Größen der Körper dagegen nicht.
+- Das optionale Ekliptik-Raster (Checkbox „Ekliptik-Raster anzeigen“) liegt in der Ebene Z = 0 und passt sich der
+  Zoomstufe an, ähnlich Millimeterpapier. Jede Zehnerpotenz in km (100 000 km bis 100 Mrd. km) ist eine Stufe, die
+  eingeblendet wird, sobald ihr Linienabstand auf dem Bildschirm lesbar ist, und wieder verschwindet, wenn er zu dicht wird.
+  Beim Drehen mit der linken Maustaste erscheint das Raster auch dann, wenn die Checkbox aus ist; nach dem Loslassen gilt wieder die Checkbox.
+- Monde werden relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt, damit sie neben dem Planeten sichtbar sind.
+- Bahnlinien sind Spuren der berechneten Positionen und wachsen nach dem Start erst an. Jeder Punkt verblasst
+  linear über eine Umlaufzeit seines Körpers: volle Deckkraft (0,35) beim Entstehen, halbe nach einem halben
+  Umlauf, null nach einer Umlaufzeit. Punkte mit Deckkraft null sind unsichtbar.
+- Reine Newton-Gravitation mit Punktmassen: keine Relativistik, keine Gezeiten. Jeder Körper wirkt auf jeden
+  anderen, auch ausgeblendete. Die Abweichung zu Horizons wächst mit der Simulationsdauer.
+- Die Lage der inneren Monde (Phobos, Mimas, Deimos, Enceladus, Miranda) ist nach etwa einem Jahr nicht mehr
+  verlässlich, weil der Zeitschritt sie nur grob auflöst. Details und Messwerte: [engine/README.md](engine/README.md).
+- Der Zeitschritt richtet sich nach dem kürzesten Umlauf (Phobos). Bei sehr hohem Zeitraffer läuft die
+  Simulation daher langsamer als angezeigt; die App weist darauf hin.
+- Der Snapshot gilt für das Datum seiner Erzeugung. Ein Datum davor oder weit danach lädst du über den
+  Horizons-Button oder mit `npm run snapshot`.
+- Der Horizons-Abruf zur Laufzeit funktioniert nur im Dev-Server (`npm run dev`), weil Horizons keine
+  CORS-Header sendet und Vite die Anfrage über `/horizons-api` weiterleitet.
+
+## Lizenz
+
+ISC

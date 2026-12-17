@@ -1,0 +1,156 @@
+import type { CelestialBodyDefinition } from '../models/CelestialBody.js';
+
+const HORIZONS = 'JPL Horizons, Körper-Datenblatt (COMMAND=<id>, MAKE_EPHEM=NO)';
+const SSD_SATS = 'JPL SSD, Planetary Satellite Physical Parameters (https://ssd.jpl.nasa.gov/sats/phys_par/)';
+
+/**
+ * Hinweis zu den Planeten-GM-Werten: Die Werte gelten jeweils für den Planeten allein, ohne seine Monde.
+ * Das ist konsistent mit der Einzelsimulation der Monde (kein doppeltes Zählen). Gegenprobe: In den NAIF-
+ * Konstanten gm_de440.tpc ist BODY5_GM (Jupiter-System) deutlich größer als BODY599_GM (Jupiter allein),
+ * und die Horizons-Werte stimmen mit den Planeten-Werten (599, 699, 799, 899, 999) überein, nicht mit den
+ * Systemwerten. Leichte Abweichungen zu DE440 (relativ ≤ 3e-4 bei Pluto) beruhen auf neueren Fits.
+ */
+
+/** Standardkatalog: Sonne, acht Planeten, Zwergplaneten (Ceres, Pluto) und 37 Monde. Reihenfolge: Eltern vor Kindern. */
+export const DEFAULT_BODY_DEFINITIONS: readonly CelestialBodyDefinition[] = Object.freeze([
+  { id: '10', name: 'Sonne', gm: 132712440041.93938, gmSource: `${HORIZONS}, Sonne`, radiusKm: 695700 },
+
+  { id: '199', name: 'Merkur', gm: 22031.86855, gmSource: HORIZONS, radiusKm: 2439.4, parentId: '10' },
+  { id: '299', name: 'Venus', gm: 324858.592, gmSource: HORIZONS, radiusKm: 6051.84, parentId: '10' },
+  { id: '399', name: 'Erde', gm: 398600.435436, gmSource: `${HORIZONS} (nur Erde, ohne Mond)`, radiusKm: 6371.01, parentId: '10' },
+  { id: '499', name: 'Mars', gm: 42828.375662, gmSource: HORIZONS, radiusKm: 3389.92, parentId: '10' },
+  { id: '599', name: 'Jupiter', gm: 126686531.9, gmSource: `${HORIZONS} (nur Planet, ohne Monde)`, radiusKm: 69911, parentId: '10' },
+  { id: '699', name: 'Saturn', gm: 37931206.234, gmSource: `${HORIZONS} (nur Planet, ohne Monde)`, radiusKm: 58232, parentId: '10' },
+  {
+    id: '799',
+    name: 'Uranus',
+    gm: 5793950.6103,
+    gmSource: `${HORIZONS} (nur Planet, ohne Monde)`,
+    radiusKm: 25362,
+    parentId: '10',
+  },
+  {
+    id: '899',
+    name: 'Neptun',
+    gm: 6835099.97,
+    gmSource: `${HORIZONS} (nur Planet, ohne Monde)`,
+    radiusKm: 24624,
+    parentId: '10',
+  },
+  { id: '999', name: 'Pluto', gm: 869.326, gmSource: `${HORIZONS} (nur Pluto, ohne Charon; Brozović & Jacobson 2024)`, radiusKm: 1188.3, parentId: '10' },
+  { id: '2000001', name: 'Ceres', gm: 62.6284, gmSource: `${HORIZONS}; JPL SBDB, phys-par (GM aus Dawn-Auswertung, Park et al. 2016)`, radiusKm: 469.7, parentId: '10' },
+
+  { id: '301', name: 'Mond', gm: 4902.800066, gmSource: HORIZONS, radiusKm: 1737.4, parentId: '399' },
+
+  { id: '401', name: 'Phobos', gm: 0.0007087, gmSource: `${SSD_SATS} (MAR097)`, radiusKm: 11.08, parentId: '499' },
+  { id: '402', name: 'Deimos', gm: 0.0000962, gmSource: `${SSD_SATS} (MAR097)`, radiusKm: 6.2, parentId: '499' },
+
+  { id: '501', name: 'Io', gm: 5959.91547, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 1821.49, parentId: '599' },
+  { id: '502', name: 'Europa', gm: 3202.7121, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 1560.8, parentId: '599' },
+  { id: '503', name: 'Ganymed', gm: 9887.83275, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 2631.2, parentId: '599' },
+  { id: '504', name: 'Kallisto', gm: 7179.2834, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 2410.3, parentId: '599' },
+  { id: '505', name: 'Amalthea', gm: 0.16456, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 83.5, parentId: '599' },
+  { id: '506', name: 'Himalia', gm: 0.15155, gmSource: `${SSD_SATS} (JUP344)`, radiusKm: 85, parentId: '599' },
+  { id: '514', name: 'Thebe', gm: 0.03015, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 49.3, parentId: '599' },
+  { id: '516', name: 'Metis', gm: 0.0025, gmSource: `${SSD_SATS} (JUP365)`, radiusKm: 21.5, parentId: '599' },
+
+  { id: '601', name: 'Mimas', gm: 2.50349, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 198.2, parentId: '699' },
+  { id: '602', name: 'Enceladus', gm: 7.21037, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 252.1, parentId: '699' },
+  { id: '603', name: 'Tethys', gm: 41.21353, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 531.1, parentId: '699' },
+  { id: '604', name: 'Dione', gm: 73.11607, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 561.4, parentId: '699' },
+  { id: '605', name: 'Rhea', gm: 153.94175, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 763.5, parentId: '699' },
+  { id: '606', name: 'Titan', gm: 8978.1371, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 2574.76, parentId: '699' },
+  { id: '607', name: 'Hyperion', gm: 0.37049, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 135, parentId: '699' },
+  { id: '608', name: 'Iapetus', gm: 120.51511, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 734.3, parentId: '699' },
+  { id: '609', name: 'Phoebe', gm: 0.55479, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 106.5, parentId: '699' },
+  { id: '610', name: 'Janus', gm: 0.12662, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 89.2, parentId: '699' },
+  { id: '611', name: 'Epimetheus', gm: 0.03514, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 58.2, parentId: '699' },
+  { id: '612', name: 'Helene', gm: 0.00048, gmSource: `${SSD_SATS} (SAT441)`, radiusKm: 18, parentId: '699' },
+  { id: '615', name: 'Atlas', gm: 0.00037, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 15.1, parentId: '699' },
+  { id: '616', name: 'Prometheus', gm: 0.01071, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 43.1, parentId: '699' },
+  { id: '617', name: 'Pandora', gm: 0.00926, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 40.6, parentId: '699' },
+  { id: '618', name: 'Pan', gm: 0.00028, gmSource: `${SSD_SATS} (SAT415)`, radiusKm: 14, parentId: '699' },
+
+  { id: '701', name: 'Ariel', gm: 83.5, gmSource: `${SSD_SATS} (URA111)`, radiusKm: 578.9, parentId: '799' },
+  { id: '702', name: 'Umbriel', gm: 85.1, gmSource: `${SSD_SATS} (URA111)`, radiusKm: 584.7, parentId: '799' },
+  { id: '703', name: 'Titania', gm: 226.9, gmSource: `${SSD_SATS} (URA111)`, radiusKm: 788.9, parentId: '799' },
+  { id: '704', name: 'Oberon', gm: 205.3, gmSource: `${SSD_SATS} (URA111)`, radiusKm: 761.4, parentId: '799' },
+  { id: '705', name: 'Miranda', gm: 4.3, gmSource: `${SSD_SATS} (URA111)`, radiusKm: 235.8, parentId: '799' },
+
+  { id: '801', name: 'Triton', gm: 1428.49546, gmSource: `${SSD_SATS} (NEP097)`, radiusKm: 1352.6, parentId: '899' },
+  {
+    id: '802',
+    name: 'Nereid',
+    gm: null,
+    gmSource: 'Kein zuverlässiger GM-Wert: JPL SSD (NEP101) und Horizons führen GM als "n.a." bzw. 0',
+    radiusKm: 170,
+    parentId: '899',
+  },
+
+  { id: '901', name: 'Charon', gm: 106.1, gmSource: `${SSD_SATS} (PLU060)`, radiusKm: 606, parentId: '999' },
+  { id: '902', name: 'Nix', gm: 0.0015, gmSource: `${SSD_SATS} (PLU060)`, radiusKm: 18, parentId: '999' },
+  { id: '903', name: 'Hydra', gm: 0.002, gmSource: `${SSD_SATS} (PLU060)`, radiusKm: 18.5, parentId: '999' },
+]);
+
+/** Veränderbarer, validierender Katalog von Himmelskörpern. */
+export class CelestialBodyCatalog {
+  private readonly byId = new Map<string, CelestialBodyDefinition>();
+
+  constructor(definitions: readonly CelestialBodyDefinition[] = DEFAULT_BODY_DEFINITIONS) {
+    for (const definition of definitions) this.add(definition);
+  }
+
+  /** Fügt einen Körper hinzu. Der Eltern-Körper (falls angegeben) muss bereits enthalten sein. */
+  add(definition: CelestialBodyDefinition): this {
+    if (!/^-?\d+$/.test(definition.id)) throw new RangeError(`Ungültige Körper-ID "${definition.id}".`);
+    if (this.byId.has(definition.id)) throw new RangeError(`Körper ${definition.id} ist bereits im Katalog.`);
+    if (definition.name.trim() === '') throw new RangeError(`Körper ${definition.id} braucht einen Namen.`);
+    if (definition.gm !== null && !(Number.isFinite(definition.gm) && definition.gm >= 0)) {
+      throw new RangeError(`Ungültiger GM-Wert für ${definition.name}: ${definition.gm}`);
+    }
+    if (definition.radiusKm !== undefined && !(Number.isFinite(definition.radiusKm) && definition.radiusKm > 0)) {
+      throw new RangeError(`Ungültiger Radius für ${definition.name}: ${definition.radiusKm}`);
+    }
+    if (definition.parentId !== undefined && !this.byId.has(definition.parentId)) {
+      throw new RangeError(`Eltern-Körper ${definition.parentId} von ${definition.name} fehlt im Katalog.`);
+    }
+    this.byId.set(definition.id, Object.freeze({ ...definition }));
+    return this;
+  }
+
+  /** Entfernt einen Körper. Körper mit Kindern können nicht entfernt werden. */
+  remove(id: string): boolean {
+    for (const other of this.byId.values()) {
+      if (other.parentId === id) throw new RangeError(`Körper ${id} hat Kind ${other.id} und kann nicht entfernt werden.`);
+    }
+    return this.byId.delete(id);
+  }
+
+  has(id: string): boolean {
+    return this.byId.has(id);
+  }
+
+  get(id: string): CelestialBodyDefinition | undefined {
+    return this.byId.get(id);
+  }
+
+  definitions(): CelestialBodyDefinition[] {
+    return [...this.byId.values()];
+  }
+
+  /** Teilkatalog mit den angegebenen IDs und allen ihren Vorfahren (in Katalogreihenfolge). */
+  subset(ids: readonly string[]): CelestialBodyCatalog {
+    const wanted = new Set<string>();
+    for (const id of ids) {
+      let current = this.byId.get(id);
+      if (!current) throw new RangeError(`Körper ${id} ist nicht im Katalog.`);
+      while (current) {
+        wanted.add(current.id);
+        current = current.parentId === undefined ? undefined : this.byId.get(current.parentId);
+      }
+    }
+    return new CelestialBodyCatalog(this.definitions().filter((d) => wanted.has(d.id)));
+  }
+}
+
+export const DEFAULT_CATALOG = new CelestialBodyCatalog();

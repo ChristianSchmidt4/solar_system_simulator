@@ -1,0 +1,17 @@
+{
+  "name": "solar-system-engine",
+  "version": "1.0.0",
+  "description": "Newtonsche N-Körper-Simulation des Sonnensystems mit Anfangszuständen von JPL Horizons (ohne Rendering)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=22" },
+  "license": "ISC"
+}

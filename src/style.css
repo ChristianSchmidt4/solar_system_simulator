@@ -1,0 +1,351 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000005;
+  color: #e8ecf5;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+}
+
+.label {
+  position: absolute;
+  margin: 6px 0 0 6px;
+  font-size: 12px;
+  color: #cfd8ea;
+  text-shadow: 0 0 4px #000;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#ui {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 260px;
+  padding: 14px 16px;
+  background: rgba(10, 14, 28, 0.75);
+  border: 1px solid rgba(120, 140, 200, 0.3);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+#ui h1 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#ui label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+#ui label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#ui input[type='range'] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+
+#ui select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  background: #101830;
+  color: inherit;
+  border: 1px solid #334;
+  border-radius: 4px;
+}
+
+#ui button {
+  width: 100%;
+  padding: 6px;
+  margin-bottom: 10px;
+  background: #1d2a4d;
+  color: inherit;
+  border: 1px solid #3a4f85;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#ui button:hover {
+  background: #26396a;
+}
+
+#ui .date {
+  margin: -4px 0 12px;
+  font-size: 14px;
+  color: #ffd98a;
+}
+
+#ui .panel {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+#ui .panel > summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+#ui .tree-actions button {
+  margin-bottom: 6px;
+  padding: 3px;
+  font-size: 12px;
+}
+
+#ui .tree {
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: #0c1226;
+  border: 1px solid #334;
+  border-radius: 4px;
+}
+
+#ui .tree ul {
+  margin: 0;
+  padding-left: 14px;
+  list-style: none;
+}
+
+#ui .tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#ui .tree button {
+  width: auto;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  cursor: pointer;
+}
+
+#ui .tree button:hover {
+  background: #26396a;
+}
+
+#ui .tree .toggle {
+  width: 18px;
+  padding: 2px 0;
+  font-size: 10px;
+}
+
+#ui .tree .toggle.spacer {
+  visibility: hidden;
+}
+
+#ui .tree input.visibility {
+  flex: none;
+  margin: 0 4px 0 0;
+  cursor: pointer;
+}
+
+#ui .tree .select:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+
+#ui .tree .select {
+  flex: 1;
+  padding: 3px 6px;
+  text-align: left;
+  font-size: 13px;
+}
+
+#ui .tree .select.active {
+  background: #3a4f85;
+  font-weight: 600;
+}
+
+#ui .tree .select .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+#ui input[type='date'] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  background: #101830;
+  color: inherit;
+  border: 1px solid #334;
+  border-radius: 4px;
+  color-scheme: dark;
+}
+
+#ui button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+#ui .note {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  color: #ffd98a;
+}
+
+#ui .note:empty {
+  display: none;
+}
+
+#ui .note.error {
+  color: #ff8a8a;
+}
+
+#ui .hint {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.6;
+  line-height: 1.4;
+}
+
+#camera-pos {
+  position: fixed;
+  right: 16px;
+  top: 16px;
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: rgba(10, 14, 28, 0.75);
+  border: 1px solid rgba(120, 140, 200, 0.3);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+#camera-pos[hidden] {
+  display: none;
+}
+
+#camera-pos .title {
+  opacity: 0.7;
+}
+
+#camera-pos .observer-name {
+  color: #ffd98a;
+}
+
+#info .observe {
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 6px;
+  color: inherit;
+  cursor: pointer;
+  background: #1d2a4d;
+  border: 1px solid #3a4f85;
+  border-radius: 6px;
+}
+
+#info .observe:hover {
+  background: #26396a;
+}
+
+#camera-pos label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+
+#camera-pos input {
+  width: 110px;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: inherit;
+  background: #101830;
+  border: 1px solid #334;
+  border-radius: 4px;
+}
+
+#camera-pos input.invalid {
+  border-color: #ff8a8a;
+}
+
+#info {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 300px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: rgba(10, 14, 28, 0.75);
+  border: 1px solid rgba(120, 140, 200, 0.3);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+#info h2 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+
+#info p {
+  margin: 4px 0;
+  opacity: 0.85;
+}
+
+#info .motion {
+  white-space: pre-line;
+  color: #ffd98a;
+  opacity: 1;
+}
+
+#info .debug {
+  white-space: pre-line;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #9fd8ff;
+  opacity: 1;
+}
+
+#info .debug:empty {
+  display: none;
+}
+
+.distance-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+}
+
+.distance-chart[hidden] {
+  display: none;
+}

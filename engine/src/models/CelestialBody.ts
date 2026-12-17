@@ -1,0 +1,41 @@
+import type { StateVector } from './StateVector.js';
+
+/**
+ * Statische Beschreibung eines Himmelskörpers im Katalog.
+ * `gm` ist `null`, wenn kein zuverlässiger Wert bekannt ist. Das wird nie stillschweigend ersetzt,
+ * sondern in der Simulation über `MissingGmPolicy` ausdrücklich behandelt.
+ */
+export interface CelestialBodyDefinition {
+  /** Horizons-ID (COMMAND), z. B. "399". */
+  readonly id: string;
+  readonly name: string;
+  /** Gravitationsparameter in km³/s², oder `null` wenn unbekannt. */
+  readonly gm: number | null;
+  /** Herkunft des GM-Werts bzw. Begründung, warum er fehlt. */
+  readonly gmSource: string;
+  /** Mittlerer Radius in km (informativ, geht nicht in die Dynamik ein). */
+  readonly radiusKm?: number;
+  /** Horizons-ID des übergeordneten Körpers. */
+  readonly parentId?: string;
+}
+
+/**
+ * - `known`: GM stammt aus dem Katalog und wirkt als Quelle der Gravitation.
+ * - `test-particle`: GM ist unbekannt, der Körper wird mit GM = 0 simuliert. Er spürt
+ *   die Gravitation der anderen, übt aber selbst keine aus.
+ */
+export type GmStatus = 'known' | 'test-particle';
+
+/** Körper in einer laufenden Simulation (GM garantiert endlich und ≥ 0). */
+export interface CelestialBody {
+  readonly id: string;
+  readonly name: string;
+  /** km³/s² */
+  readonly gm: number;
+  readonly gmStatus: GmStatus;
+  readonly radiusKm?: number;
+  readonly parentId?: string;
+}
+
+/** Körper samt aktuellem Zustand. */
+export interface CelestialBodyState extends CelestialBody, StateVector {}

@@ -1,0 +1,26 @@
+{
+ "noEphemeris": {
+  "signature": {
+   "version": "1.2",
+   "source": "NASA/JPL Horizons API"
+  },
+  "result": "\nNo ephemeris for target \"Phobos\" prior to A.D. 1600-JAN-02 00:00:00.0000 TDB\n",
+  "error": "No ephemeris for target \"Phobos\" prior to A.D. 1600-JAN-02 00:00:00.0000 TDB"
+ },
+ "badTarget": {
+  "result": "DXREAD: requested IOBJ=   999999 is out of bounds, no action taken.\nRecord boundaries:                                                 \n IAU numbered asteroids:        1-  895910                         \n Unnumbered asteroids  : 50000001-50704216                         \n Comets                : 90000001-90004999                         \nIf an SPK ID, look-up with \"DES=   999999;\"                        \n",
+  "signature": {
+   "source": "NASA/JPL Horizons API",
+   "version": "1.2"
+  },
+  "error": "DXREAD: requested IOBJ=   999999 is out of bounds, no action taken.; Record boundaries:                                                 ;  IAU numbered asteroids:        1-  895910                         ;  Unnumbered asteroids  : 50000001-50704216                         ;  Comets                : 90000001-90004999                         ; If an SPK ID, look-up with \"DES=   999999;\"                        "
+ },
+ "badTlist": {
+  "error": "BATVAR: unreadable TLIST value \"ABC\"; wldini(): error loading execution-control file.",
+  "result": "BATVAR: unreadable TLIST value \"ABC\"\nwldini(): error loading execution-control file.\n",
+  "signature": {
+   "version": "1.2",
+   "source": "NASA/JPL Horizons API"
+  }
+ }
+}

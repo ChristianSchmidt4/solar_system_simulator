@@ -1,0 +1,28 @@
+{
+  "name": "solar_system_simulator",
+  "version": "1.0.0",
+  "description": "Webbasierte 3D-Simulation des Sonnensystems",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p engine/tsconfig.json",
+    "test": "vitest run",
+    "test:live": "vitest run -c vitest.live.config.ts",
+    "build:engine": "tsc -p engine/tsconfig.build.json",
+    "snapshot": "npm run build:engine && node scripts/fetch-snapshot.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
