@@ -1,4 +1,4 @@
-import { distanceUnit, formatDistance } from '../simulation/format';
+import { distanceUnit, formatDistance, formatInUnit } from '../simulation/format';
 import { nearestSampleIndex } from '../simulation/distanceHistory';
 import type { DistanceSample } from '../simulation/distanceHistory';
 
@@ -42,17 +42,15 @@ export function drawDistanceChart(canvas: HTMLCanvasElement, samples: readonly D
   ctx.stroke();
 
   const unit = distanceUnit(maxKm);
-  const tick = (km: number): string =>
-    (km / unit.divisor).toLocaleString('de-DE', { minimumFractionDigits: unit.decimals, maximumFractionDigits: unit.decimals });
   ctx.fillStyle = TEXT_COLOR;
   ctx.font = '10px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`Entfernung (${unit.unit})`, 2, 4);
+  ctx.fillText(`Entfernung (${unit.label})`, 2, 4);
   ctx.textAlign = 'right';
-  ctx.fillText(tick(maxKm), PAD.left - 4, PAD.top);
+  ctx.fillText(formatInUnit(maxKm, unit), PAD.left - 4, PAD.top);
   ctx.textBaseline = 'bottom';
-  ctx.fillText(tick(minKm), PAD.left - 4, height - PAD.bottom);
+  ctx.fillText(formatInUnit(minKm, unit), PAD.left - 4, height - PAD.bottom);
 
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';

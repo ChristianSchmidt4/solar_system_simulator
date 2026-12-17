@@ -5,7 +5,7 @@ import { BODIES, findBody } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
-import { formatDistance, formatKm, formatPeriod, formatSignedDistance, formatSpeed, parseKm } from './simulation/format';
+import { formatDistance, formatKm, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import { displayOffset, sceneToKm } from './simulation/layout';
 import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
@@ -461,8 +461,9 @@ function updateDebug(): void {
       distanceChart.hidden = false;
       if (distanceHistory.record(epochToUtc(runner.epoch).getTime(), distance)) drawDistanceChart(distanceChart, distanceHistory.toArray());
     }
+    const coordinates = formatVectorKm(position.x, position.y, position.z);
     text =
-      `Position (Ekliptik)\nx ${formatSignedDistance(position.x)} | y ${formatSignedDistance(position.y)} | z ${formatSignedDistance(position.z)}\n` +
+      `Position (Ekliptik) in ${coordinates.unit}\nx ${coordinates.x} | y ${coordinates.y} | z ${coordinates.z}\n` +
       `${distanceLabel} ${formatDistance(distance)}`;
   }
   if (text === lastDebugText) return;

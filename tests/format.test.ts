@@ -1,20 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatKm, formatPeriod, formatSignedDistance, formatSpeed, parseKm } from '../src/simulation/format';
+import { formatDistance, formatKm, formatPeriod, formatSpeed, formatVectorKm, parseKm } from '../src/simulation/format';
 
 const DAY = 86400;
 
 describe('formatDistance', () => {
-  it('gibt Entfernungen in Mio. km mit zwei Nachkommastellen an', () => {
-    expect(formatDistance(149597870.7)).toBe('149,60 Mio. km');
+  it('gibt Entfernungen mit Zehnerpotenz in 3er-Schritten an', () => {
+    expect(formatDistance(149597870.7)).toBe('149,60 · 10⁶ km');
+    expect(formatDistance(384400)).toBe('384,40 · 10³ km');
+    expect(formatDistance(9376)).toBe('9,38 · 10³ km');
+    expect(formatDistance(1.2e9)).toBe('1,20 · 10⁹ km');
   });
 
-  it('nutzt für Monddistanzen Tausend km', () => {
-    expect(formatDistance(384400)).toBe('384,40 T km');
-    expect(formatDistance(9376)).toBe('9,38 T km');
-  });
-
-  it('zeigt sehr kleine Entfernungen in km ohne Nachkommastellen', () => {
+  it('zeigt Entfernungen unter 1000 km ohne Zehnerpotenz und ohne Nachkommastellen', () => {
     expect(formatDistance(512)).toBe('512 km');
+    expect(formatDistance(999)).toBe('999 km');
+    expect(formatDistance(0)).toBe('0 km');
+  });
+
+  it('wechselt an der Grenze von 1000 km zur nächsten Zehnerpotenz', () => {
+    expect(formatDistance(1000)).toBe('1,00 · 10³ km');
+    expect(formatDistance(1e6)).toBe('1,00 · 10⁶ km');
+  });
+
+  it('behält das Vorzeichen bei', () => {
+    expect(formatDistance(-384400)).toBe('-384,40 · 10³ km');
+  });
+});
+
+describe('formatVectorKm', () => {
+  it('nutzt für alle drei Koordinaten dieselbe Zehnerpotenz', () => {
+    expect(formatVectorKm(-149597870.7, 12340000, -520000)).toEqual({
+      unit: '· 10⁶ km',
+      x: '-149,60',
+      y: '12,34',
+      z: '-0,52',
+    });
+  });
+
+  it('nutzt km ohne Zehnerpotenz, wenn alle Werte klein sind', () => {
+    expect(formatVectorKm(512, -7, 0)).toEqual({ unit: 'km', x: '512', y: '-7', z: '0' });
   });
 });
 
@@ -27,15 +51,6 @@ describe('formatPeriod', () => {
   it('wechselt ab mehr als 500 Tagen zu Jahren', () => {
     expect(formatPeriod(501 * DAY)).toBe('1,37 Jahre');
     expect(formatPeriod(4332.6 * DAY)).toBe('11,86 Jahre');
-  });
-});
-
-describe('formatSignedDistance', () => {
-  it('formatiert Koordinaten adaptiv mit Vorzeichen', () => {
-    expect(formatSignedDistance(-384400)).toBe('-384,40 T km');
-    expect(formatSignedDistance(-149597870.7)).toBe('-149,60 Mio. km');
-    expect(formatSignedDistance(512)).toBe('512 km');
-    expect(formatSignedDistance(0)).toBe('0 km');
   });
 });
 
@@ -70,5 +85,11 @@ describe('parseKm', () => {
 describe('formatSpeed', () => {
   it('nutzt zwei Nachkommastellen und Komma', () => {
     expect(formatSpeed(29.7833)).toBe('29,78 km/s');
+    expect(formatSpeed(0.5)).toBe('0,50 km/s');
+  });
+
+  it('nutzt Zehnerpotenzen in 3er-Schritten ab 1000 km/s', () => {
+    expect(formatSpeed(1500)).toBe('1,50 · 10³ km/s');
+    expect(formatSpeed(-2000)).toBe('-2,00 · 10³ km/s');
   });
 });
