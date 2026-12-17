@@ -13,7 +13,11 @@
   <body>
     <div id="app"></div>
     <div id="ui">
-      <h1>Sonnensystem</h1>
+      <div class="ui-header">
+        <h1>Sonnensystem</h1>
+        <button id="ui-toggle" class="ui-toggle" type="button" aria-expanded="true" aria-controls="ui-content">«</button>
+      </div>
+      <div id="ui-content">
       <p id="date" class="date"></p>
       <label>
         Zeitraffer: <span id="speed-label">1 Tage/s</span>
@@ -50,6 +54,7 @@
         <input id="show-debug" type="checkbox" /> Debug-Modus
       </label>
       <p class="hint">Maus: Drehen · Rad: Zoom · Rechtsklick: Verschieben · Klick auf Körper: Fokus · Strg+Klick: Beobachter auf Körper setzen</p>
+      </div>
     </div>
     <div id="info"></div>
     <div id="camera-pos" hidden>

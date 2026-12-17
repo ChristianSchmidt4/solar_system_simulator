@@ -35,6 +35,7 @@ const speedInput = getEl<HTMLInputElement>('speed');
 const speedLabel = getEl<HTMLSpanElement>('speed-label');
 const bodyListEl = getEl<HTMLUListElement>('body-list');
 const focusNoneButton = getEl<HTMLButtonElement>('focus-none');
+const uiToggleButton = getEl<HTMLButtonElement>('ui-toggle');
 const moonsToggle = getEl<HTMLInputElement>('show-moons');
 const orbitsToggle = getEl<HTMLInputElement>('show-orbits');
 const labelsToggle = getEl<HTMLInputElement>('show-labels');
@@ -490,6 +491,14 @@ function updateMotion(): void {
 }
 
 focusNoneButton.addEventListener('click', () => setFocus(null));
+
+uiToggleButton.addEventListener('click', () => {
+  const collapsed = !document.body.classList.contains('ui-collapsed');
+  document.body.classList.toggle('ui-collapsed', collapsed);
+  uiToggleButton.setAttribute('aria-expanded', String(!collapsed));
+  uiToggleButton.textContent = collapsed ? '»' : '«';
+  uiToggleButton.title = collapsed ? 'Panel ausklappen' : 'Panel einklappen';
+});
 
 /** Übernimmt die Sichtbarkeit aus der Szene in Baum, Auswahl und Sammel-Checkboxen. */
 function syncVisibilityUi(): void {
