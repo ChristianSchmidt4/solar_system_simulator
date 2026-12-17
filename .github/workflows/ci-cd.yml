@@ -40,7 +40,7 @@ jobs:
       run: npm ci
 
     - name: Build project
-      run: npm run build
+      run: npm run build -- --base=/solar_system_simulator/
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4
