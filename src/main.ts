@@ -556,6 +556,7 @@ debugToggle.addEventListener('change', () => {
   cameraPosEl.hidden = !debugToggle.checked;
   if (!debugToggle.checked) clearDistanceChart();
   solarSystem.setArrowsVisible(debugToggle.checked);
+  solarSystem.setRotationsVisible(debugToggle.checked);
   updateArrows();
   updateDebug();
   persistState();
@@ -690,6 +691,7 @@ function frame(now: number): void {
 dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
 solarSystem.setArrowsVisible(debugToggle.checked);
+solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;
 syncVisibilityUi();
 void startFromSnapshot();

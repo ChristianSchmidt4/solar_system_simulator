@@ -1,6 +1,21 @@
 import type { StateVector } from './StateVector.js';
 
 /**
+ * Siderische Eigenrotation. Die Polrichtung gilt für J2000.0 (ICRF, Äquatorkoordinaten).
+ * Eine negative Periode bedeutet rückläufige Rotation bezüglich dieses Nordpols.
+ */
+export interface BodyRotation {
+  /** Siderische Rotationsperiode in Stunden (negativ bei rückläufiger Rotation). */
+  readonly periodHours: number;
+  /** Rektaszension des Nordpols in Grad. */
+  readonly poleRaDeg: number;
+  /** Deklination des Nordpols in Grad (−90 bis 90). */
+  readonly poleDecDeg: number;
+  /** Herkunft der Rotations- und Polangaben. */
+  readonly source: string;
+}
+
+/**
  * Statische Beschreibung eines Himmelskörpers im Katalog.
  * `gm` ist `null`, wenn kein zuverlässiger Wert bekannt ist. Das wird nie stillschweigend ersetzt,
  * sondern in der Simulation über `MissingGmPolicy` ausdrücklich behandelt.
@@ -19,6 +34,8 @@ export interface CelestialBodyDefinition {
   readonly semiMajorAxisKm?: number;
   /** Horizons-ID des übergeordneten Körpers. */
   readonly parentId?: string;
+  /** Eigenrotation; fehlt, wenn keine Daten vorliegen. */
+  readonly rotation?: BodyRotation;
 }
 
 /**

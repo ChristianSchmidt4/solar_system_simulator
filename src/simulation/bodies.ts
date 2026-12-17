@@ -1,5 +1,5 @@
 import { DEFAULT_CATALOG } from '../../engine/src/index.js';
-import type { CelestialBodyDefinition } from '../../engine/src/index.js';
+import type { BodyRotation, CelestialBodyDefinition } from '../../engine/src/index.js';
 
 /** Reine Darstellungsdaten. Name, Radius, Masse und Eltern-Körper stammen aus dem Engine-Katalog. */
 export interface BodyAppearance {
@@ -25,6 +25,8 @@ export interface BodyDefinition extends BodyAppearance {
   semiMajorAxisKm?: number;
   /** Bekannter GM-Wert (km³/s²); `null` bei Körpern ohne zuverlässigen Wert. */
   gm: number | null;
+  /** Eigenrotation; fehlt, wenn keine Daten vorliegen. */
+  rotation?: BodyRotation;
 }
 
 export const SUN_ID = '10';
@@ -136,6 +138,7 @@ export const BODIES: BodyDefinition[] = DEFAULT_CATALOG.definitions().map((def) 
   radiusKm: def.radiusKm,
   semiMajorAxisKm: def.semiMajorAxisKm,
   gm: def.gm,
+  rotation: def.rotation,
 }));
 
 export function findBody(id: string): BodyDefinition | undefined {

@@ -1,4 +1,4 @@
-import type { CelestialBodyDefinition } from '../models/CelestialBody.js';
+import type { BodyRotation, CelestialBodyDefinition } from '../models/CelestialBody.js';
 
 const HORIZONS = 'JPL Horizons, Körper-Datenblatt (COMMAND=<id>, MAKE_EPHEM=NO)';
 const SSD_SATS = 'JPL SSD, Planetary Satellite Physical Parameters (https://ssd.jpl.nasa.gov/sats/phys_par/)';
@@ -11,8 +11,29 @@ const SSD_SATS = 'JPL SSD, Planetary Satellite Physical Parameters (https://ssd.
  * Systemwerten. Leichte Abweichungen zu DE440 (relativ ≤ 3e-4 bei Pluto) beruhen auf neueren Fits.
  */
 
+const ROTATION_SOURCE = 'JPL Horizons, Körper-Datenblatt (Periode); IAU WGCCRE 2015 (Polrichtung)';
+
+/**
+ * Siderische Rotation. Perioden und Polrichtungen (RA/Dec, J2000) stammen aus den Horizons-Datenblättern
+ * bzw. aus IAU WGCCRE 2015, wo Horizons keinen Wert nennt. Negative Perioden: rückläufige Rotation.
+ */
+const ROTATIONS: Readonly<Partial<Record<string, BodyRotation>>> = Object.freeze({
+  '10': { periodHours: 609.12, poleRaDeg: 286.13, poleDecDeg: 63.87, source: ROTATION_SOURCE },
+  '199': { periodHours: 1407.51, poleRaDeg: 281.01, poleDecDeg: 61.45, source: ROTATION_SOURCE },
+  '299': { periodHours: -5832.44, poleRaDeg: 272.76, poleDecDeg: 67.16, source: ROTATION_SOURCE },
+  '399': { periodHours: 23.934469, poleRaDeg: 0, poleDecDeg: 90, source: ROTATION_SOURCE },
+  '499': { periodHours: 24.622962, poleRaDeg: 317.68143, poleDecDeg: 52.8865, source: ROTATION_SOURCE },
+  '599': { periodHours: 9.92492, poleRaDeg: 268.056595, poleDecDeg: 64.495303, source: ROTATION_SOURCE },
+  '699': { periodHours: 10.656222, poleRaDeg: 40.589, poleDecDeg: 83.537, source: ROTATION_SOURCE },
+  '799': { periodHours: -17.24, poleRaDeg: 257.311, poleDecDeg: -15.175, source: ROTATION_SOURCE },
+  '899': { periodHours: 16.11, poleRaDeg: 299.36, poleDecDeg: 43.46, source: ROTATION_SOURCE },
+  '999': { periodHours: -153.29335, poleRaDeg: 132.993, poleDecDeg: -6.163, source: ROTATION_SOURCE },
+  '2000001': { periodHours: 9.07417, poleRaDeg: 291.4, poleDecDeg: 66.8, source: ROTATION_SOURCE },
+  '301': { periodHours: 655.718, poleRaDeg: 266.86, poleDecDeg: 65.64, source: ROTATION_SOURCE },
+});
+
 /** Standardkatalog: Sonne, acht Planeten, Zwergplaneten (Ceres, Pluto) und 37 Monde. Reihenfolge: Eltern vor Kindern. */
-export const DEFAULT_BODY_DEFINITIONS: readonly CelestialBodyDefinition[] = Object.freeze([
+const BODY_DEFINITIONS: readonly Omit<CelestialBodyDefinition, 'rotation'>[] = Object.freeze([
   { id: '10', name: 'Sonne', gm: 132712440041.93938, gmSource: `${HORIZONS}, Sonne`, radiusKm: 695700 },
 
   { id: '199', name: 'Merkur', gm: 22031.86855, gmSource: HORIZONS, radiusKm: 2439.4, parentId: '10' },
@@ -91,6 +112,14 @@ export const DEFAULT_BODY_DEFINITIONS: readonly CelestialBodyDefinition[] = Obje
   { id: '902', name: 'Nix', gm: 0.0015, gmSource: `${SSD_SATS} (PLU060)`, radiusKm: 18, semiMajorAxisKm: 48694, parentId: '999' },
   { id: '903', name: 'Hydra', gm: 0.002, gmSource: `${SSD_SATS} (PLU060)`, radiusKm: 18.5, semiMajorAxisKm: 64738, parentId: '999' },
 ]);
+
+/** Standardkatalog: Sonne, acht Planeten, Zwergplaneten (Ceres, Pluto) und 37 Monde. Reihenfolge: Eltern vor Kindern. */
+export const DEFAULT_BODY_DEFINITIONS: readonly CelestialBodyDefinition[] = Object.freeze(
+  BODY_DEFINITIONS.map((definition) => {
+    const rotation = ROTATIONS[definition.id];
+    return Object.freeze(rotation === undefined ? { ...definition } : { ...definition, rotation });
+  }),
+);
 
 /** Veränderbarer, validierender Katalog von Himmelskörpern. */
 export class CelestialBodyCatalog {

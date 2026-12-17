@@ -6,6 +6,7 @@ import { Trail, trailAlpha } from '../simulation/trail';
 import { BodyVisibility } from '../simulation/visibility';
 import { createCenterMarker } from './centerMarker';
 import { MotionArrow } from './motionArrow';
+import { RotationView } from './rotation';
 
 export { AU_SCALE } from '../simulation/layout';
 
@@ -20,6 +21,7 @@ export interface BodyView {
   mesh: THREE.Mesh;
   ring?: THREE.Mesh;
   arrow: MotionArrow;
+  rotation?: RotationView;
 }
 
 interface TrailView {
@@ -40,6 +42,7 @@ export class SolarSystem {
   private readonly visibility = new BodyVisibility(BODIES);
   private orbitsVisible = true;
   private arrowsVisible = false;
+  private rotationsVisible = false;
   private observedId: string | null = null;
   private trailTime = Number.NaN;
 
@@ -61,9 +64,11 @@ export class SolarSystem {
       if (ring) group.add(ring);
       const arrow = new MotionArrow(def);
       group.add(arrow.object);
+      const rotation = def.rotation ? new RotationView(def) : undefined;
+      if (rotation) group.add(rotation.object);
       parent.add(group);
 
-      this.views.set(def.id, { def, group, mesh, ring, arrow });
+      this.views.set(def.id, { def, group, mesh, ring, arrow, rotation });
       this.meshes.push(mesh);
     }
   }
@@ -116,6 +121,7 @@ export class SolarSystem {
   private applyVisibility(): void {
     for (const view of this.views.values()) this.applyViewVisibility(view);
     this.syncTrailVisibility();
+    this.applyRotationVisibility();
   }
 
   /** Die Sonne blendet nur ihre Kugel aus, damit ihre Planeten in der Gruppe weiter gerendert werden. */
@@ -151,6 +157,7 @@ export class SolarSystem {
       const body = byId.get(view.def.id);
       if (body) this.present.add(view.def.id);
       this.applyViewVisibility(view);
+      if (body && view.rotation) view.rotation.update(snapshot.time.epoch);
       if (!body) continue;
 
       const parentState = view.def.parent ? byId.get(view.def.parent) : undefined;
@@ -188,6 +195,18 @@ export class SolarSystem {
     this.arrowsVisible = visible;
     if (visible) return;
     for (const view of this.views.values()) view.arrow.hide();
+  }
+
+  /** Rotationsachse und Gitterkugel (Debug-Modus). */
+  setRotationsVisible(visible: boolean): void {
+    this.rotationsVisible = visible;
+    this.applyRotationVisibility();
+  }
+
+  private applyRotationVisibility(): void {
+    for (const view of this.views.values()) {
+      view.rotation?.setVisible(this.rotationsVisible && this.isShown(view.def.id) && !this.isObserved(view.def.id));
+    }
   }
 
   /**

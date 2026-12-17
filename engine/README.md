@@ -132,6 +132,12 @@ stehen vor ihren Kindern. Jeder Eintrag nennt GM, Quelle des GM (`gmSource`) und
 ergänzt man über `CelestialBodyCatalog.add()`. Für die Anzeige in der App kommt das Aussehen aus
 `src/simulation/bodies.ts`.
 
+**Eigenrotation** (`rotation`, sofern bekannt): siderische Periode in Stunden (negativ bei rückläufiger
+Rotation), Polrichtung als RA/Dec in ICRF (J2000.0) und Quelle. Perioden stammen aus den Horizons-Datenblättern,
+Polrichtungen aus IAU WGCCRE 2015. `rotationAxisEcliptic()` rechnet den Pol in Ekliptik J2000 um,
+`spinAngleRad()` liefert den Drehwinkel zu einem Zeitpunkt. Der Meridian-Nullpunkt (W₀) ist nicht modelliert.
+Die Phase ist bei J2000.0 null. Die Rotation hat keinen Einfluss auf die Dynamik.
+
 ## Horizons-Client
 
 `HorizonsClient` holt Vektortabellen mit begrenzter Parallelität (Standard 4), Wiederholungen mit
