@@ -6,6 +6,8 @@ import { vectorToScene } from '../simulation/layout';
 
 const GRID_RADIUS_FACTOR = 1.25;
 const GRID_OPACITY = 0.25;
+const PRIME_MERIDIAN_OPACITY = 0.9;
+const PRIME_MERIDIAN_TUBE_FACTOR = 0.012;
 const AXIS_LENGTH_FACTOR = 2;
 const AXIS_OPACITY = 0.6;
 const SEGMENTS = 32;
@@ -27,7 +29,7 @@ export class RotationView {
     const axis = new THREE.Vector3(pole.x, pole.y, pole.z).normalize();
 
     this.spinner = new THREE.Group();
-    this.spinner.add(createGrid(def));
+    this.spinner.add(createGrid(def), createPrimeMeridian(def));
 
     this.object.add(this.spinner, createAxis(def));
     this.object.quaternion.setFromUnitVectors(LOCAL_POLE, axis);
@@ -63,7 +65,7 @@ function createGrid(def: BodyDefinition): THREE.LineSegments {
     for (let s = 0; s <= SEGMENTS; s++) circle.push(point(lat, (2 * Math.PI * s) / SEGMENTS));
     pushPath(circle);
   }
-  for (let k = 0; k < LONGITUDE_LINES; k++) {
+  for (let k = 1; k < LONGITUDE_LINES; k++) {
     const lon = (2 * Math.PI * k) / LONGITUDE_LINES;
     const meridian: THREE.Vector3[] = [];
     for (let s = 0; s <= SEGMENTS; s++) meridian.push(point(-Math.PI / 2 + (Math.PI * s) / SEGMENTS, lon));
@@ -79,6 +81,25 @@ function createGrid(def: BodyDefinition): THREE.LineSegments {
     depthWrite: false,
   });
   return new THREE.LineSegments(geometry, material);
+}
+
+/** Nullmeridian (lon = 0) als dünne, deckende Röhre, damit er sich vom übrigen Gitter abhebt. */
+function createPrimeMeridian(def: BodyDefinition): THREE.Mesh {
+  const radius = def.visualRadius * GRID_RADIUS_FACTOR;
+  const points: THREE.Vector3[] = [];
+  for (let s = 0; s <= SEGMENTS; s++) {
+    const lat = -Math.PI / 2 + (Math.PI * s) / SEGMENTS;
+    points.push(new THREE.Vector3(Math.cos(lat), Math.sin(lat), 0).multiplyScalar(radius));
+  }
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geometry = new THREE.TubeGeometry(curve, SEGMENTS, radius * PRIME_MERIDIAN_TUBE_FACTOR, 6, false);
+  const material = new THREE.MeshBasicMaterial({
+    color: def.color,
+    transparent: true,
+    opacity: PRIME_MERIDIAN_OPACITY,
+    depthWrite: false,
+  });
+  return new THREE.Mesh(geometry, material);
 }
 
 function createAxis(def: BodyDefinition): THREE.Line {

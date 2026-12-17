@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { epochFromUtc } from '../engine/src/index.js';
-import { formatSimDate, formatTimeScale, secondsFromDays, sliderToSpeed } from '../src/simulation/time';
+import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from '../src/simulation/time';
 
 describe('secondsFromDays', () => {
   it('rechnet Tage in SI-Sekunden um', () => {
@@ -36,5 +36,19 @@ describe('formatSimDate', () => {
   it('gibt das UTC-Datum der Epoche deutsch formatiert aus', () => {
     const epoch = epochFromUtc(new Date(Date.UTC(2026, 11, 16, 12)));
     expect(formatSimDate(epoch)).toBe('16. Dezember 2026');
+  });
+
+  it('hängt die Uhrzeit HH:mm an, wenn gewünscht', () => {
+    const epoch = epochFromUtc(new Date(Date.UTC(2026, 11, 16, 9, 5)));
+    expect(formatSimDate(epoch, true)).toBe('16. Dezember 2026, 09:05');
+  });
+});
+
+describe('showsTimeOfDay', () => {
+  it('zeigt die Uhrzeit erst unter 2 Std/s', () => {
+    expect(showsTimeOfDay(2 / 24)).toBe(false);
+    expect(showsTimeOfDay(2 / 24 - 0.001)).toBe(true);
+    expect(showsTimeOfDay(0.01)).toBe(true);
+    expect(showsTimeOfDay(1)).toBe(false);
   });
 });

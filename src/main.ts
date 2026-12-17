@@ -11,7 +11,7 @@ import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
 import { SimulationRunner } from './simulation/runner';
 import { loadSnapshot } from './simulation/snapshot';
-import { formatSimDate, formatTimeScale, secondsFromDays, sliderToSpeed } from './simulation/time';
+import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
 import { readSavedState, savedStatesFor, writeSavedState, FORMAT_VERSION } from './simulation/persistence';
 import type { SavedBody, SavedState } from './simulation/persistence';
 import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
@@ -673,7 +673,7 @@ function frame(now: number): void {
     const current = runner;
     const result = current.advance(requested, 0, (snapshot) => solarSystem.update(snapshot, periods, true));
     solarSystem.update(current.getState(), periods, false);
-    dateEl.textContent = formatSimDate(current.epoch);
+    dateEl.textContent = formatSimDate(current.epoch, showsTimeOfDay(state.speed));
     speedNoteEl.textContent = result.limited ? 'Zeitraffer wird durch die Rechenleistung begrenzt.' : '';
     updateMotion();
     updateDebug();

@@ -21,11 +21,26 @@ export function formatTimeScale(daysPerSecond: number): string {
   return `${(daysPerSecond * 1440).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Min/s`;
 }
 
-export function formatSimDate(epoch: Epoch): string {
-  return epochToUtc(epoch).toLocaleDateString('de-DE', {
+/** Unterhalb dieses Zeitraffers (in Stunden pro Sekunde) wird die Uhrzeit angezeigt. */
+const TIME_OF_DAY_THRESHOLD_HOURS_PER_SECOND = 2;
+
+export function showsTimeOfDay(daysPerSecond: number): boolean {
+  return daysPerSecond * 24 < TIME_OF_DAY_THRESHOLD_HOURS_PER_SECOND;
+}
+
+export function formatSimDate(epoch: Epoch, withTime = false): string {
+  const date = epochToUtc(epoch);
+  const dateText = date.toLocaleDateString('de-DE', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: 'UTC',
   });
+  if (!withTime) return dateText;
+  const timeText = date.toLocaleTimeString('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  });
+  return `${dateText}, ${timeText}`;
 }
