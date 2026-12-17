@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sonnensystem-Simulator</title>
+    <script type="module" crossorigin src="/assets/index-BFKHI-5g.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BCiRZSk_.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="ui">
+      <h1>Sonnensystem</h1>
+      <p id="date" class="date"></p>
+      <label>
+        Zeitraffer: <span id="speed-label">1 Tage/s</span>
+        <input id="speed" type="range" min="-2" max="3" step="0.01" value="0" />
+      </label>
+      <details id="body-panel" class="panel" open>
+        <summary>Himmelskörper</summary>
+        <div class="tree-actions">
+          <button id="focus-none" type="button">Fokus lösen</button>
+        </div>
+        <ul id="body-list" class="tree" role="tree"></ul>
+      </details>
+      <label class="check">
+        <input id="show-orbits" type="checkbox" checked /> Bahnen anzeigen
+      </label>
+      <label class="check">
+        <input id="show-labels" type="checkbox" checked /> Namen anzeigen
+      </label>
+      <label class="check">
+        <input id="show-grid" type="checkbox" /> Ekliptik-Raster anzeigen
+      </label>
+      <label class="check">
+        <input id="show-moons" type="checkbox" checked /> Monde anzeigen
+      </label>
+      <button id="pause">Pause</button>
+      <p id="speed-note" class="note"></p>
+      <label>
+        Daten laden für Datum:
+        <input id="load-date" type="date" />
+      </label>
+      <button id="load-horizons">Von JPL Horizons laden</button>
+      <p id="status" class="note"></p>
+      <label class="check">
+        <input id="show-debug" type="checkbox" /> Debug-Modus
+      </label>
+      <p class="hint">Maus: Drehen · Rad: Zoom · Rechtsklick: Verschieben · Klick auf Körper: Fokus · Strg+Klick: Beobachter auf Körper setzen</p>
+    </div>
+    <div id="info"></div>
+    <div id="camera-pos" hidden>
+      <span class="title">Beobachter (Ekliptik, km)</span>
+      <span id="observer" class="observer-name">Beobachter: frei</span>
+      <label>x <input id="cam-x" type="text" inputmode="decimal" autocomplete="off" /> km</label>
+      <label>y <input id="cam-y" type="text" inputmode="decimal" autocomplete="off" /> km</label>
+      <label>z <input id="cam-z" type="text" inputmode="decimal" autocomplete="off" /> km</label>
+    </div>
+  </body>
+</html>
