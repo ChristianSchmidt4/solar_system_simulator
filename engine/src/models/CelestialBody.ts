@@ -15,6 +15,8 @@ export interface CelestialBodyDefinition {
   readonly gmSource: string;
   /** Mittlerer Radius in km (informativ, geht nicht in die Dynamik ein). */
   readonly radiusKm?: number;
+  /** Mittlere Bahnhalbachse in km relativ zum Eltern-Körper (informativ, nur für Darstellung und Sortierung). */
+  readonly semiMajorAxisKm?: number;
   /** Horizons-ID des übergeordneten Körpers. */
   readonly parentId?: string;
 }

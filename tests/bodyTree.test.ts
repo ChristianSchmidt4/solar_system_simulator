@@ -24,7 +24,15 @@ describe('buildBodyTree', () => {
     const earth = sun!.children.find((n) => n.def.id === '399')!;
     expect(earth.children.map((n) => n.def.id)).toEqual(['301']);
     const jupiter = sun!.children.find((n) => n.def.id === '599')!;
-    expect(jupiter.children.map((n) => n.def.id)).toEqual(['501', '502', '503', '504', '505', '506', '514', '516']);
+    expect(jupiter.children.map((n) => n.def.id)).toEqual(['516', '505', '514', '501', '502', '503', '504', '506']);
+  });
+
+  it('sortiert Monde nach Bahnhalbachse zum Planeten', () => {
+    const [sun] = buildBodyTree(BODIES);
+    const jupiter = sun!.children.find((n) => n.def.id === '599')!;
+    const distances = jupiter.children.map((n) => n.def.semiMajorAxisKm!);
+    expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    expect(jupiter.children.map((n) => n.def.id)).toEqual(['516', '505', '514', '501', '502', '503', '504', '506']);
   });
 
   it('weist einen Eltern-Körper zurück, der nach dem Kind steht', () => {

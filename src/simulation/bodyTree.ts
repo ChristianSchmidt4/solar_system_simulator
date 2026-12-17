@@ -5,7 +5,10 @@ export interface BodyTreeNode {
   readonly children: BodyTreeNode[];
 }
 
-/** Baut die Eltern-Kind-Hierarchie. Die Reihenfolge der Geschwister entspricht der Eingabereihenfolge. */
+/**
+ * Baut die Eltern-Kind-Hierarchie. Geschwister mit Bahnhalbachse (Monde) sind nach Abstand zum Eltern-Körper
+ * sortiert, die übrigen behalten die Eingabereihenfolge (Planeten nach Katalog).
+ */
 export function buildBodyTree(bodies: readonly BodyDefinition[]): BodyTreeNode[] {
   const nodes = new Map<string, BodyTreeNode>();
   const roots: BodyTreeNode[] = [];
@@ -20,5 +23,13 @@ export function buildBodyTree(bodies: readonly BodyDefinition[]): BodyTreeNode[]
     if (!parent) throw new RangeError(`Eltern-Körper ${def.parent} von ${def.id} steht nicht vor dem Kind.`);
     parent.children.push(node);
   }
+  for (const node of nodes.values()) {
+    node.children.sort((a, b) => distanceOrder(a.def, b.def));
+  }
   return roots;
+}
+
+function distanceOrder(a: BodyDefinition, b: BodyDefinition): number {
+  if (a.semiMajorAxisKm === undefined || b.semiMajorAxisKm === undefined) return 0;
+  return a.semiMajorAxisKm - b.semiMajorAxisKm;
 }

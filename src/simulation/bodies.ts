@@ -21,6 +21,8 @@ export interface BodyDefinition extends BodyAppearance {
   /** Zentralkörper; fehlt bei der Sonne. */
   parent?: string;
   radiusKm?: number;
+  /** Mittlere Bahnhalbachse in km relativ zum Eltern-Körper. */
+  semiMajorAxisKm?: number;
   /** Bekannter GM-Wert (km³/s²); `null` bei Körpern ohne zuverlässigen Wert. */
   gm: number | null;
 }
@@ -132,6 +134,7 @@ export const BODIES: BodyDefinition[] = DEFAULT_CATALOG.definitions().map((def) 
   name: def.name,
   parent: def.parentId,
   radiusKm: def.radiusKm,
+  semiMajorAxisKm: def.semiMajorAxisKm,
   gm: def.gm,
 }));
 
