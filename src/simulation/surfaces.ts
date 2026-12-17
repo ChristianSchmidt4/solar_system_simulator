@@ -1,4 +1,4 @@
-import { EUROPA_MAP_URL, GANYMED_MAP_URL, IO_MAP_URL, KALLISTO_MAP_URL, TITAN_MAP_URL } from './surfaceMaps';
+import { DEIMOS_MAP_URL, EUROPA_MAP_URL, GANYMED_MAP_URL, IO_MAP_URL, KALLISTO_MAP_URL, PHOBOS_MAP_URL, TITAN_MAP_URL } from './surfaceMaps';
 
 /** Oberflächentextur eines Körpers als äquirektangulare Karte (Länge und Breite). */
 export interface SurfaceTexture {
@@ -51,6 +51,8 @@ export const SURFACE_TEXTURES: Readonly<Record<string, SurfaceTexture>> = Object
   '799': { url: `${THREEX_IMAGES}/uranusmap.jpg`, source: THREEX_SOURCE },
   '899': { url: `${THREEX_IMAGES}/neptunemap.jpg`, source: THREEX_SOURCE },
   '999': { url: `${THREEX_IMAGES}/plutomap1k.jpg`, source: THREEX_SOURCE },
+  '401': { url: PHOBOS_MAP_URL, source: 'NASA, PIA10368 (gemeinfrei), Rückseite aus der Vorderseite erzeugt' },
+  '402': { url: DEIMOS_MAP_URL, source: 'NASA (gemeinfrei), Rückseite aus der Vorderseite erzeugt' },
   '501': { url: IO_MAP_URL, source: EMBEDDED_NASA_SOURCE },
   '502': { url: EUROPA_MAP_URL, source: EMBEDDED_NASA_SOURCE },
   '503': { url: GANYMED_MAP_URL, source: EMBEDDED_NASA_SOURCE },

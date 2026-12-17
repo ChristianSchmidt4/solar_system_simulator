@@ -93,7 +93,7 @@ describe('Katalog-Rotation', () => {
   });
 
   it('lässt Rotation für Körper ohne Daten weg', () => {
-    expect(DEFAULT_CATALOG.get('401')!.rotation).toBeUndefined();
-    expect('rotation' in DEFAULT_CATALOG.get('401')!).toBe(false);
+    expect(DEFAULT_CATALOG.get('505')!.rotation).toBeUndefined();
+    expect('rotation' in DEFAULT_CATALOG.get('505')!).toBe(false);
   });
 });

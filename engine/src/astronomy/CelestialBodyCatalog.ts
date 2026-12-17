@@ -34,6 +34,8 @@ const ROTATIONS: Readonly<Partial<Record<string, BodyRotation>>> = Object.freeze
   '301': { periodHours: 655.718, poleRaDeg: 266.86, poleDecDeg: 65.64, w0Deg: 38.3213, source: ROTATION_SOURCE_W0 },
   '501': { periodHours: 42.45617, poleRaDeg: 268.05, poleDecDeg: 64.49, w0Deg: 200.39, source: ROTATION_SOURCE_W0 },
   '502': { periodHours: 85.22841, poleRaDeg: 268.08, poleDecDeg: 64.51, w0Deg: 36.022, source: ROTATION_SOURCE_W0 },
+  '402': { periodHours: 30.312, poleRaDeg: 316.66, poleDecDeg: 53.5, w0Deg: 79.41, source: ROTATION_SOURCE_W0 },
+  '401': { periodHours: 7.6553834, poleRaDeg: 317.68, poleDecDeg: 52.9, w0Deg: 35.06, source: ROTATION_SOURCE_W0 },
   '503': { periodHours: 171.7, poleRaDeg: 268.2, poleDecDeg: 64.57, w0Deg: 44.064, source: ROTATION_SOURCE_W0 },
   '504': { periodHours: 400.5, poleRaDeg: 268.72, poleDecDeg: 64.83, w0Deg: 259.51, source: ROTATION_SOURCE_W0 },
   '606': { periodHours: 382.68, poleRaDeg: 36.41, poleDecDeg: 83.94, w0Deg: 186.5855, source: ROTATION_SOURCE_W0 },
