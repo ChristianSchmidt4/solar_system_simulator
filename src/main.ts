@@ -241,9 +241,6 @@ async function resetToSnapshot(): Promise<void> {
 function resetView(): void {
   for (const def of BODIES) solarSystem.setBodyVisible(def.id, true);
   clearDistanceChart();
-  speedInput.value = '0';
-  syncSpeed();
-  setPaused(false);
   setToggle(moonsToggle, true);
   setToggle(orbitsToggle, true);
   setToggle(labelsToggle, true);
