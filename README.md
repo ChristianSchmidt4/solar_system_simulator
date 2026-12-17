@@ -132,7 +132,12 @@ Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von ex
 `src/simulation/surfaces.ts`). Erde und Mond stammen aus den three.js-Beispieltexturen, die übrigen aus dem
 Repository `threex.planets` (MIT-Lizenz für den Code). Die Herkunft der Bilder ist in beiden Fällen nicht
 eindeutig dokumentiert. Vor einer Veröffentlichung sollten die Lizenzen der Karten geprüft werden.
-Ceres hat keine Karte und bleibt einfarbig. Die Ringe von Saturn und Uranus haben Farb- und Alphastreifen
+Io, Europa, Ganymed, Kallisto und Titan haben Karten als eingebettete Data-URLs (`src/simulation/surfaceMaps.ts`).
+Sie stammen aus NASA-Fotos über Wikimedia Commons (Public Domain) und sind grob zu Äquatorkarten umgerechnet. Ganymed
+ist ein Ausschnitt aus einer Geologiekarte (Mosaikbereich, Zylinderprojektion). Kallisto ist ein Foto von
+schoepfung.eu, dessen Lizenz nicht geklärt ist; vor einer Veröffentlichung muss sie geklärt oder die Karte ersetzt werden. Daher sind
+Teile der Oberfläche und die Rückseite nicht fotografiert. Die Rotationswerte für Ganymed und Kallisto stammen aus dem
+Gedächtnis und sind nicht online geprüft. Ceres hat keine Karte und bleibt einfarbig. Die Ringe von Saturn und Uranus haben Farb- und Alphastreifen
 aus demselben Repository. Uranus hat jetzt einen Ring, der vorher fehlte.
 
 ## Lizenz

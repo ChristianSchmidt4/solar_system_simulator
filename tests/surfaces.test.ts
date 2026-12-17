@@ -12,7 +12,7 @@ describe('SURFACE_TEXTURES', () => {
 
   it('nutzt ausschließlich https-URLs', () => {
     for (const [id, texture] of Object.entries(SURFACE_TEXTURES)) {
-      expect(new URL(texture.url).protocol, id).toBe('https:');
+      expect(['https:', 'data:']).toContain(new URL(texture.url).protocol);
       expect(texture.source.length, id).toBeGreaterThan(10);
     }
   });

@@ -1,3 +1,5 @@
+import { EUROPA_MAP_URL, GANYMED_MAP_URL, IO_MAP_URL, KALLISTO_MAP_URL, TITAN_MAP_URL } from './surfaceMaps';
+
 /** Oberflächentextur eines Körpers als äquirektangulare Karte (Länge und Breite). */
 export interface SurfaceTexture {
   /** Öffentlich erreichbare URL mit CORS-Header (`Access-Control-Allow-Origin: *`). */
@@ -10,6 +12,7 @@ const THREE_JS_PLANETS = 'https://threejs.org/examples/textures/planets';
 const THREE_JS_SOURCE = 'three.js-Beispieltexturen (Lizenz im Repo nicht eindeutig angegeben)';
 const THREEX_IMAGES = 'https://raw.githubusercontent.com/jeromeetienne/threex.planets/master/images';
 const THREEX_SOURCE = 'threex.planets (MIT, jeromeetienne), Herkunft der Bilder im Repo nicht angegeben';
+const EMBEDDED_NASA_SOURCE = 'NASA-Fotos über Wikimedia Commons (Public Domain), zu Äquatorkarten umgerechnet';
 
 /** Ringstreifen: Farbe und optional Alphakarte, jeweils von innerem zu äußerem Ringrand. */
 export interface RingTexture {
@@ -48,4 +51,9 @@ export const SURFACE_TEXTURES: Readonly<Record<string, SurfaceTexture>> = Object
   '799': { url: `${THREEX_IMAGES}/uranusmap.jpg`, source: THREEX_SOURCE },
   '899': { url: `${THREEX_IMAGES}/neptunemap.jpg`, source: THREEX_SOURCE },
   '999': { url: `${THREEX_IMAGES}/plutomap1k.jpg`, source: THREEX_SOURCE },
+  '501': { url: IO_MAP_URL, source: EMBEDDED_NASA_SOURCE },
+  '502': { url: EUROPA_MAP_URL, source: EMBEDDED_NASA_SOURCE },
+  '503': { url: GANYMED_MAP_URL, source: EMBEDDED_NASA_SOURCE },
+  '504': { url: KALLISTO_MAP_URL, source: 'schoepfung.eu (Foto), Lizenz ungeklärt, zu Äquatorkarte umgerechnet' },
+  '606': { url: TITAN_MAP_URL, source: EMBEDDED_NASA_SOURCE },
 });
