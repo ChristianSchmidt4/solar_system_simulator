@@ -5,7 +5,7 @@ import { BODIES, findBody } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
-import { formatDistance, formatKm, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
+import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import { displayOffset, sceneToKm } from './simulation/layout';
 import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
@@ -621,7 +621,7 @@ function updateCameraPosition(): void {
   for (const axis of cameraAxes) {
     const input = cameraInputs[axis];
     if (document.activeElement === input) continue;
-    const text = formatKm(p[axis]);
+    const text = formatDistance(p[axis]);
     if (input.value !== text) input.value = text;
   }
 }
@@ -636,7 +636,7 @@ function applyCameraInput(axis: CameraAxis): void {
     camera.position.set(scene.x, scene.y, scene.z);
     setObserver(null);
   }
-  input.value = formatKm(sceneToKm(camera.position)[axis]);
+  input.value = formatDistance(sceneToKm(camera.position)[axis]);
   input.blur();
   persistState();
 }

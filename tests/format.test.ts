@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatKm, formatPeriod, formatSpeed, formatVectorKm, parseKm } from '../src/simulation/format';
+import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from '../src/simulation/format';
 
 const DAY = 86400;
 
@@ -54,13 +54,6 @@ describe('formatPeriod', () => {
   });
 });
 
-describe('formatKm', () => {
-  it('zeigt ganze km mit Tausenderpunkten', () => {
-    expect(formatKm(149597870.7)).toBe('149.597.871');
-    expect(formatKm(-384400)).toBe('-384.400');
-  });
-});
-
 describe('parseKm', () => {
   it('liest Zahlen mit Punkt oder Komma als Dezimaltrennzeichen', () => {
     expect(parseKm('1234,5')).toBe(1234.5);
@@ -78,7 +71,28 @@ describe('parseKm', () => {
     expect(parseKm('')).toBeNull();
     expect(parseKm('abc')).toBeNull();
     expect(parseKm('1,2,3')).toBeNull();
-    expect(parseKm('1e6')).toBeNull();
+    expect(parseKm('1e')).toBeNull();
+    expect(parseKm('abc km')).toBeNull();
+  });
+
+  it('liest Einheiten T km, Mio. km und Mrd. km', () => {
+    expect(parseKm('384,4 T km')).toBe(384400);
+    expect(parseKm('149,6 Mio. km')).toBe(149600000);
+    expect(parseKm('1,5 Mrd. km')).toBe(1.5e9);
+  });
+
+  it('liest Zehnerpotenzen in verschiedenen Schreibweisen', () => {
+    expect(parseKm('149,60 · 10⁶ km')).toBe(149600000);
+    expect(parseKm('149,60 · 10^6')).toBe(149600000);
+    expect(parseKm('1,5 x 10^-3')).toBeCloseTo(0.0015, 12);
+    expect(parseKm('1.5E6')).toBe(1500000);
+    expect(parseKm('2e-3')).toBeCloseTo(0.002, 12);
+    expect(parseKm('10^6')).toBe(1e6);
+  });
+
+  it('liest Leerzeichen als Tausendertrenner und akzeptiert geschütztes Leerzeichen', () => {
+    expect(parseKm('149 597 871')).toBe(149597871);
+    expect(parseKm('149\u00a0597\u00a0870,7 km')).toBe(149597870.7);
   });
 });
 

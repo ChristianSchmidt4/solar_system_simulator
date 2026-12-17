@@ -65,22 +65,50 @@ export function formatPeriod(seconds: number): string {
   return `${days.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Tage`;
 }
 
-/** Koordinate in km, ganzzahlig mit Tausenderpunkten (de-DE), ohne Einheit. */
-export function formatKm(km: number): string {
-  return Math.round(km).toLocaleString('de-DE');
-}
+const SUPERSCRIPT_TO_ASCII: Record<string, string> = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+',
+};
+const UNIT_EXPONENTS: Record<string, number> = { t: 3, tsd: 3, mio: 6, mrd: 9 };
 
 /**
- * Liest eine km-Eingabe mit Komma oder Punkt als Dezimaltrennzeichen und optionalen Tausenderpunkten.
- * Liefert `null` für ungültige Eingaben.
+ * Liest eine km-Eingabe. Erlaubt sind Komma oder Punkt als Dezimaltrennzeichen, Tausendertrennzeichen
+ * (Punkt oder Leerzeichen), Einheiten `km`, `T km`, `Mio. km`, `Mrd. km` sowie Zehnerpotenzen
+ * wie `· 10⁶ km`, `x 10^6`, `E6` oder `e-3`. Liefert `null` für ungültige Eingaben.
  */
 export function parseKm(text: string): number | null {
-  const trimmed = text.trim().replace(/\s?km$/i, '');
-  if (!/^[+-]?\d{1,3}(\.\d{3})*(,\d+)?$|^[+-]?\d+([.,]\d+)?$/.test(trimmed)) return null;
-  const normalized = /^[+-]?\d{1,3}(\.\d{3})+/.test(trimmed)
-    ? trimmed.replace(/\./g, '').replace(',', '.')
-    : trimmed.replace(',', '.');
-  const value = Number(normalized);
+  let s = text
+    .trim()
+    .replace(/\u00a0/g, ' ')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (match) => `^${[...match].map((c) => SUPERSCRIPT_TO_ASCII[c]).join('')}`);
+  let unitExponent = 0;
+  const unitMatch = /\s*(Tsd|T|Mio|Mrd)\.?\s*km$/i.exec(s);
+  if (unitMatch) {
+    unitExponent = UNIT_EXPONENTS[unitMatch[1].toLowerCase()];
+    s = s.slice(0, unitMatch.index);
+  } else {
+    s = s.replace(/\s*km$/i, '');
+  }
+  let powerExponent = 0;
+  const powerMatch = /(?:\s*[·*×x]?\s*10\s*\^\s*([+-]?\d+)|\s*[eE]([+-]?\d+))$/.exec(s);
+  if (powerMatch) {
+    powerExponent = Number(powerMatch[1] ?? powerMatch[2]);
+    s = s.slice(0, powerMatch.index);
+  }
+  s = s.trim();
+  let mantissa: string;
+  if (powerMatch) {
+    if (s === '') mantissa = '1';
+    else if (/^[+-]?\d+([.,]\d+)?$/.test(s)) mantissa = s.replace(',', '.');
+    else if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s)) mantissa = s.replace(/\./g, '').replace(',', '.');
+    else return null;
+  } else if (/^[+-]?\d{1,3}([. ]\d{3})+(,\d+)?$/.test(s)) {
+    mantissa = s.replace(/[. ]/g, '').replace(',', '.');
+  } else if (/^[+-]?\d+([.,]\d+)?$/.test(s)) {
+    mantissa = s.replace(',', '.');
+  } else {
+    return null;
+  }
+  const value = Number(`${mantissa}e${powerExponent + unitExponent}`);
   return Number.isFinite(value) ? value : null;
 }
 
