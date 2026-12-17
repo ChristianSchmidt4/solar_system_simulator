@@ -1,0 +1,19 @@
+{
+  "name": "Sonnensystem-Simulator",
+  "short_name": "Sonnensystem",
+  "description": "Interaktive N-Körper-Simulation des Sonnensystems mit three.js",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000005",
+  "theme_color": "#0c1226",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
