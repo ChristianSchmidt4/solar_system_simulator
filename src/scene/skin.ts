@@ -11,6 +11,7 @@ const WHITE = new THREE.Color(0xffffff);
 export class Skin {
   private map: THREE.Texture | null = null;
   private alphaMap: THREE.Texture | null = null;
+  private bumpMap: THREE.Texture | null = null;
   private textured = true;
   private readonly plainColor: THREE.Color;
 
@@ -31,6 +32,11 @@ export class Skin {
     this.apply();
   }
 
+  setBumpMap(bumpMap: THREE.Texture): void {
+    this.bumpMap = bumpMap;
+    this.apply();
+  }
+
   setTextured(textured: boolean): void {
     this.textured = textured;
     this.apply();
@@ -40,6 +46,10 @@ export class Skin {
     const on = this.textured && this.map !== null;
     this.material.map = on ? this.map : null;
     this.material.alphaMap = on ? this.alphaMap : null;
+    if (this.material instanceof THREE.MeshStandardMaterial) {
+      this.material.bumpMap = on ? this.bumpMap : null;
+      this.material.needsUpdate = true;
+    }
     this.material.color.copy(on ? WHITE : this.plainColor);
     this.material.opacity = on ? 1 : this.plainOpacity;
     this.material.needsUpdate = true;

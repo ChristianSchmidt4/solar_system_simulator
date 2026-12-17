@@ -22,6 +22,10 @@ describe('SURFACE_TEXTURES', () => {
     expect(SURFACE_TEXTURES['301']).toBeDefined();
   });
 
+  it('hängt an den Mond eine https-Höhenkarte', () => {
+    expect(new URL(SURFACE_TEXTURES['301']!.bump!).protocol).toBe('https:');
+  });
+
   it('verknüpft Ringtexturen nur mit Körpern, die Ringradien haben', () => {
     for (const id of Object.keys(RING_TEXTURES)) {
       expect(BODIES.find((b) => b.id === id)?.ringRadii, id).toBeDefined();

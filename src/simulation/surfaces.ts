@@ -4,6 +4,8 @@ import { DEIMOS_MAP_URL, EUROPA_MAP_URL, GANYMED_MAP_URL, IO_MAP_URL, KALLISTO_M
 export interface SurfaceTexture {
   /** Öffentlich erreichbare URL mit CORS-Header (`Access-Control-Allow-Origin: *`). */
   url: string;
+  /** Optionale Höhenkarte (Graustufen) für Relief; wirkt nur zusammen mit der Farbkarte. */
+  bump?: string;
   /** Herkunft und Lizenz der Karte. */
   source: string;
 }
@@ -41,16 +43,36 @@ export const RING_TEXTURES: Readonly<Record<string, RingTexture>> = Object.freez
 /** Texturen je Horizons-ID. Körper ohne Eintrag werden einfarbig dargestellt. */
 export const SURFACE_TEXTURES: Readonly<Record<string, SurfaceTexture>> = Object.freeze({
   '10': { url: `${THREEX_IMAGES}/sunmap.jpg`, source: THREEX_SOURCE },
-  '199': { url: `${THREEX_IMAGES}/mercurymap.jpg`, source: THREEX_SOURCE },
+  '199': {
+    url: `${THREEX_IMAGES}/mercurymap.jpg`,
+    bump: `${THREEX_IMAGES}/mercurybump.jpg`,
+    source: THREEX_SOURCE,
+  },
   '299': { url: `${THREEX_IMAGES}/venusmap.jpg`, source: THREEX_SOURCE },
-  '399': { url: `${THREE_JS_PLANETS}/earth_atmos_2048.jpg`, source: THREE_JS_SOURCE },
-  '301': { url: `${THREE_JS_PLANETS}/moon_1024.jpg`, source: THREE_JS_SOURCE },
-  '499': { url: `${THREEX_IMAGES}/marsmap1k.jpg`, source: THREEX_SOURCE },
+  '399': {
+    url: `${THREE_JS_PLANETS}/earth_atmos_2048.jpg`,
+    bump: `${THREEX_IMAGES}/earthbump1k.jpg`,
+    source: `${THREE_JS_SOURCE}; Höhenkarte: ${THREEX_SOURCE}`,
+  },
+  '301': {
+    url: `${THREE_JS_PLANETS}/moon_1024.jpg`,
+    bump: `${THREEX_IMAGES}/moonbump1k.jpg`,
+    source: `${THREE_JS_SOURCE}; Höhenkarte: ${THREEX_SOURCE}`,
+  },
+  '499': {
+    url: `${THREEX_IMAGES}/marsmap1k.jpg`,
+    bump: `${THREEX_IMAGES}/marsbump1k.jpg`,
+    source: THREEX_SOURCE,
+  },
   '599': { url: `${THREEX_IMAGES}/jupitermap.jpg`, source: THREEX_SOURCE },
   '699': { url: `${THREEX_IMAGES}/saturnmap.jpg`, source: THREEX_SOURCE },
   '799': { url: `${THREEX_IMAGES}/uranusmap.jpg`, source: THREEX_SOURCE },
   '899': { url: `${THREEX_IMAGES}/neptunemap.jpg`, source: THREEX_SOURCE },
-  '999': { url: `${THREEX_IMAGES}/plutomap1k.jpg`, source: THREEX_SOURCE },
+  '999': {
+    url: `${THREEX_IMAGES}/plutomap1k.jpg`,
+    bump: `${THREEX_IMAGES}/plutobump1k.jpg`,
+    source: THREEX_SOURCE,
+  },
   '401': { url: PHOBOS_MAP_URL, source: 'NASA, PIA10368 (gemeinfrei), Rückseite aus der Vorderseite erzeugt' },
   '402': { url: DEIMOS_MAP_URL, source: 'NASA (gemeinfrei), Rückseite aus der Vorderseite erzeugt' },
   '501': { url: IO_MAP_URL, source: EMBEDDED_NASA_SOURCE },

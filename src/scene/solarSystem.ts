@@ -9,7 +9,7 @@ import { MotionArrow } from './motionArrow';
 import { RotationView } from './rotation';
 import { BodySurface } from './surface';
 import { Skin, type SkinnedMaterial } from './skin';
-import { RING_TEXTURES, SURFACE_TEXTURES, type RingTexture } from '../simulation/surfaces';
+import { RING_TEXTURES, SURFACE_TEXTURES, type RingTexture, type SurfaceTexture } from '../simulation/surfaces';
 
 export { AU_SCALE } from '../simulation/layout';
 
@@ -69,7 +69,7 @@ export class SolarSystem {
       const surfaceTexture = SURFACE_TEXTURES[def.id];
       const surface = def.rotation && surfaceTexture ? new BodySurface(mesh, def.rotation) : undefined;
       const skin = surfaceTexture ? new Skin(mesh.material as SkinnedMaterial) : undefined;
-      if (skin && surfaceTexture) loadSurfaceMap(skin, surfaceTexture.url);
+      if (skin && surfaceTexture) loadSurfaceMap(skin, surfaceTexture);
       skin?.setTextured(this.texturesVisible);
       group.add(surface?.object ?? mesh);
       const marker = createCenterMarker(def);
@@ -330,11 +330,11 @@ function createBodyMesh(def: BodyDefinition): THREE.Mesh {
 }
 
 /** Bis die Karte geladen ist, bleibt die Vollfarbe sichtbar. Ein Fehler lässt die Farbe stehen. */
-function loadSurfaceMap(skin: Skin, url: string): void {
+function loadSurfaceMap(skin: Skin, texture: SurfaceTexture): void {
   const loader = new THREE.TextureLoader();
   loader.setCrossOrigin('anonymous');
   loader.load(
-    url,
+    texture.url,
     (map) => {
       map.colorSpace = THREE.SRGBColorSpace;
       skin.setMap(map);
@@ -342,6 +342,9 @@ function loadSurfaceMap(skin: Skin, url: string): void {
     undefined,
     () => undefined,
   );
+  if (texture.bump) {
+    loader.load(texture.bump, (bump) => skin.setBumpMap(bump));
+  }
 }
 
 function createRing(def: BodyDefinition): THREE.Mesh {
