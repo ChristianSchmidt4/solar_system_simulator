@@ -14,7 +14,7 @@ import { loadSnapshot } from './simulation/snapshot';
 import { formatSimDate, formatTimeScale, secondsFromDays, sliderToSpeed } from './simulation/time';
 import { readSavedState, savedStatesFor, writeSavedState, FORMAT_VERSION } from './simulation/persistence';
 import type { SavedBody, SavedState } from './simulation/persistence';
-import { createStarfield } from './scene/starfield';
+import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
 import { SolarSystem } from './scene/solarSystem';
 import { EclipticGrid } from './scene/eclipticGrid';
 
@@ -40,6 +40,7 @@ const moonsToggle = getEl<HTMLInputElement>('show-moons');
 const orbitsToggle = getEl<HTMLInputElement>('show-orbits');
 const labelsToggle = getEl<HTMLInputElement>('show-labels');
 const gridToggle = getEl<HTMLInputElement>('show-grid');
+const texturesToggle = getEl<HTMLInputElement>('show-textures');
 const debugToggle = getEl<HTMLInputElement>('show-debug');
 let distanceChart: HTMLCanvasElement | null = null;
 const distanceHistory = new DistanceHistory();
@@ -65,7 +66,9 @@ appEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000005);
-scene.add(createStarfield(3000));
+const starfield = createStarfield(3000);
+const sky = createSkyDome(SKY_TEXTURE_URL);
+scene.add(sky, starfield);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 200000);
 camera.position.set(0, 120, 180);
@@ -127,6 +130,7 @@ function persistState(): void {
       orbits: orbitsToggle.checked,
       labels: labelsToggle.checked,
       grid: gridToggle.checked,
+      textures: texturesToggle.checked,
       debug: debugToggle.checked,
     },
     hiddenBodyIds: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.id),
@@ -146,6 +150,7 @@ function applySavedState(saved: SavedState): void {
   setToggle(orbitsToggle, saved.display.orbits);
   setToggle(labelsToggle, saved.display.labels);
   setToggle(gridToggle, saved.display.grid);
+  setToggle(texturesToggle, saved.display.textures);
   for (const id of saved.hiddenBodyIds) solarSystem.setBodyVisible(id, false);
   syncVisibilityUi();
   if (saved.focusId && solarSystem.isShown(saved.focusId)) setFocus(saved.focusId);
@@ -542,6 +547,13 @@ gridToggle.addEventListener('change', () => {
   persistState();
 });
 
+texturesToggle.addEventListener('change', () => {
+  solarSystem.setTexturesVisible(texturesToggle.checked);
+  sky.visible = texturesToggle.checked;
+  starfield.visible = !texturesToggle.checked;
+  persistState();
+});
+
 /** Bewegungspfeile aller sichtbaren Körper, Länge und Richtung je Geschwindigkeit relativ zum Eltern-Körper. */
 function updateArrows(): void {
   if (!debugToggle.checked || !runner) return;
@@ -690,6 +702,9 @@ function frame(now: number): void {
 
 dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
+solarSystem.setTexturesVisible(texturesToggle.checked);
+sky.visible = texturesToggle.checked;
+starfield.visible = !texturesToggle.checked;
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;

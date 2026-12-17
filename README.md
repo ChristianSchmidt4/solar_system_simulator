@@ -120,6 +120,21 @@ tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/
 - Der Horizons-Abruf zur Laufzeit funktioniert nur im Dev-Server (`npm run dev`), weil Horizons keine
   CORS-Header sendet und Vite die Anfrage über `/horizons-api` weiterleitet.
 
+## Oberflächentexturen
+
+Die Checkbox „Oberflächentexturen anzeigen“ schaltet alle Karten und Ringtexturen zwischen Bild und Vollfarbe um.
+Der Sternenhimmel wird dabei zwischen einer Sternkarte (Kugel mit `galaxy_starfield.png` aus `threex.planets`) und
+den simulierten Punktsternen umgeschaltet. Die Sternkarte ist im Äquatorsystem J2000.0 ausgerichtet: oben liegt der
+Himmelsnordpol, die Bildmitte der Frühlingspunkt (Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
+Der Schalter wird gespeichert (Format-Version 2, ältere Stände werden verworfen).
+
+Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von externen Servern (URLs in
+`src/simulation/surfaces.ts`). Erde und Mond stammen aus den three.js-Beispieltexturen, die übrigen aus dem
+Repository `threex.planets` (MIT-Lizenz für den Code). Die Herkunft der Bilder ist in beiden Fällen nicht
+eindeutig dokumentiert. Vor einer Veröffentlichung sollten die Lizenzen der Karten geprüft werden.
+Ceres hat keine Karte und bleibt einfarbig. Die Ringe von Saturn und Uranus haben Farb- und Alphastreifen
+aus demselben Repository. Uranus hat jetzt einen Ring, der vorher fehlte.
+
 ## Lizenz
 
 ISC

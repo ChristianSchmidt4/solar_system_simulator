@@ -11,6 +11,8 @@ export interface BodyRotation {
   readonly poleRaDeg: number;
   /** Deklination des Nordpols in Grad (−90 bis 90). */
   readonly poleDecDeg: number;
+  /** Meridian-Offset W₀ bei J2000.0 in Grad (IAU). Fehlt, wenn nicht bekannt. */
+  readonly w0Deg?: number;
   /** Herkunft der Rotations- und Polangaben. */
   readonly source: string;
 }

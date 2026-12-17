@@ -135,8 +135,9 @@ ergänzt man über `CelestialBodyCatalog.add()`. Für die Anzeige in der App kom
 **Eigenrotation** (`rotation`, sofern bekannt): siderische Periode in Stunden (negativ bei rückläufiger
 Rotation), Polrichtung als RA/Dec in ICRF (J2000.0) und Quelle. Perioden stammen aus den Horizons-Datenblättern,
 Polrichtungen aus IAU WGCCRE 2015. `rotationAxisEcliptic()` rechnet den Pol in Ekliptik J2000 um,
-`spinAngleRad()` liefert den Drehwinkel zu einem Zeitpunkt. Der Meridian-Nullpunkt (W₀) ist nicht modelliert.
-Die Phase ist bei J2000.0 null. Die Rotation hat keinen Einfluss auf die Dynamik.
+`rotationNodeEcliptic()` liefert den Knoten des Äquators (Nullrichtung für W₀), `spinAngleRad()` den Drehwinkel
+und `primeMeridianAngleRad()` den Meridianwinkel W = W₀ + Eigenrotation. W₀ (`w0Deg`) ist für Sonne, Planeten, Pluto und Mond
+gesetzt (IAU WGCCRE 2015), bei Ceres fehlt der Wert. Die Phase ist bei J2000.0 null. Die Rotation hat keinen Einfluss auf die Dynamik.
 
 ## Horizons-Client
 

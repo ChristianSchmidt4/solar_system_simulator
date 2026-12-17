@@ -1,0 +1,51 @@
+/** Oberflächentextur eines Körpers als äquirektangulare Karte (Länge und Breite). */
+export interface SurfaceTexture {
+  /** Öffentlich erreichbare URL mit CORS-Header (`Access-Control-Allow-Origin: *`). */
+  url: string;
+  /** Herkunft und Lizenz der Karte. */
+  source: string;
+}
+
+const THREE_JS_PLANETS = 'https://threejs.org/examples/textures/planets';
+const THREE_JS_SOURCE = 'three.js-Beispieltexturen (Lizenz im Repo nicht eindeutig angegeben)';
+const THREEX_IMAGES = 'https://raw.githubusercontent.com/jeromeetienne/threex.planets/master/images';
+const THREEX_SOURCE = 'threex.planets (MIT, jeromeetienne), Herkunft der Bilder im Repo nicht angegeben';
+
+/** Ringstreifen: Farbe und optional Alphakarte, jeweils von innerem zu äußerem Ringrand. */
+export interface RingTexture {
+  color: string;
+  /** Alphakarte; fehlt, wenn die Farbkarte selbst transparente Bereiche hat. */
+  alpha?: string;
+  source: string;
+}
+
+const THREEX_RING_SOURCE = 'threex.planets (MIT, jeromeetienne), Herkunft der Bilder im Repo nicht angegeben';
+
+/** Ringtexturen je Horizons-ID. Körper ohne Eintrag behalten die einfarbigen Ringe. */
+export const RING_TEXTURES: Readonly<Record<string, RingTexture>> = Object.freeze({
+  '699': {
+    color: `${THREEX_IMAGES}/saturnringcolor.jpg`,
+    alpha: `${THREEX_IMAGES}/saturnringpattern.gif`,
+    source: THREEX_RING_SOURCE,
+  },
+  '799': {
+    color: `${THREEX_IMAGES}/uranusringcolour.jpg`,
+    alpha: `${THREEX_IMAGES}/uranusringtrans.gif`,
+    source: THREEX_RING_SOURCE,
+  },
+});
+
+/** Texturen je Horizons-ID. Körper ohne Eintrag werden einfarbig dargestellt. */
+export const SURFACE_TEXTURES: Readonly<Record<string, SurfaceTexture>> = Object.freeze({
+  '10': { url: `${THREEX_IMAGES}/sunmap.jpg`, source: THREEX_SOURCE },
+  '199': { url: `${THREEX_IMAGES}/mercurymap.jpg`, source: THREEX_SOURCE },
+  '299': { url: `${THREEX_IMAGES}/venusmap.jpg`, source: THREEX_SOURCE },
+  '399': { url: `${THREE_JS_PLANETS}/earth_atmos_2048.jpg`, source: THREE_JS_SOURCE },
+  '301': { url: `${THREE_JS_PLANETS}/moon_1024.jpg`, source: THREE_JS_SOURCE },
+  '499': { url: `${THREEX_IMAGES}/marsmap1k.jpg`, source: THREEX_SOURCE },
+  '599': { url: `${THREEX_IMAGES}/jupitermap.jpg`, source: THREEX_SOURCE },
+  '699': { url: `${THREEX_IMAGES}/saturnmap.jpg`, source: THREEX_SOURCE },
+  '799': { url: `${THREEX_IMAGES}/uranusmap.jpg`, source: THREEX_SOURCE },
+  '899': { url: `${THREEX_IMAGES}/neptunemap.jpg`, source: THREEX_SOURCE },
+  '999': { url: `${THREEX_IMAGES}/plutomap1k.jpg`, source: THREEX_SOURCE },
+});

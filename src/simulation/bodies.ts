@@ -63,7 +63,12 @@ const PLANET_APPEARANCE: Record<string, BodyAppearance> = {
     description: 'Bekannt für sein auffälliges Ringsystem.',
     ringRadii: { inner: 1.3, outer: 2.2 },
   },
-  '799': { visualRadius: 0.7, color: 0x7de3f4, description: 'Eisriese, der um die Seite gekippt rotiert.' },
+  '799': {
+    visualRadius: 0.7,
+    color: 0x7de3f4,
+    description: 'Eisriese, der um die Seite gekippt rotiert.',
+    ringRadii: { inner: 1.6, outer: 2.0 },
+  },
   '899': {
     visualRadius: 0.68,
     color: 0x3457d5,

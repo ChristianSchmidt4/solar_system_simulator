@@ -7,6 +7,9 @@ import { BodyVisibility } from '../simulation/visibility';
 import { createCenterMarker } from './centerMarker';
 import { MotionArrow } from './motionArrow';
 import { RotationView } from './rotation';
+import { BodySurface } from './surface';
+import { Skin, type SkinnedMaterial } from './skin';
+import { RING_TEXTURES, SURFACE_TEXTURES, type RingTexture } from '../simulation/surfaces';
 
 export { AU_SCALE } from '../simulation/layout';
 
@@ -19,9 +22,13 @@ export interface BodyView {
   def: BodyDefinition;
   group: THREE.Group;
   mesh: THREE.Mesh;
+  marker: THREE.LineSegments;
   ring?: THREE.Mesh;
   arrow: MotionArrow;
   rotation?: RotationView;
+  surface?: BodySurface;
+  skin?: Skin;
+  ringSkin?: Skin;
 }
 
 interface TrailView {
@@ -43,6 +50,7 @@ export class SolarSystem {
   private orbitsVisible = true;
   private arrowsVisible = false;
   private rotationsVisible = false;
+  private texturesVisible = true;
   private observedId: string | null = null;
   private trailTime = Number.NaN;
 
@@ -50,7 +58,7 @@ export class SolarSystem {
     const root = new THREE.Group();
     scene.add(root);
 
-    scene.add(new THREE.AmbientLight(0x404060, 0.4));
+    scene.add(new THREE.AmbientLight(0x404060, 0.8));
     root.add(new THREE.PointLight(0xfff2dd, 4, 0, 0));
 
     for (const def of BODIES) {
@@ -58,17 +66,27 @@ export class SolarSystem {
 
       const group = new THREE.Group();
       const mesh = createBodyMesh(def);
-      mesh.add(createCenterMarker(def));
-      group.add(mesh);
+      const surfaceTexture = SURFACE_TEXTURES[def.id];
+      const surface = def.rotation && surfaceTexture ? new BodySurface(mesh, def.rotation) : undefined;
+      const skin = surfaceTexture ? new Skin(mesh.material as SkinnedMaterial) : undefined;
+      if (skin && surfaceTexture) loadSurfaceMap(skin, surfaceTexture.url);
+      skin?.setTextured(this.texturesVisible);
+      group.add(surface?.object ?? mesh);
+      const marker = createCenterMarker(def);
+      group.add(marker);
       const ring = def.ringRadii ? createRing(def) : undefined;
-      if (ring) group.add(ring);
+      const ringTexture = RING_TEXTURES[def.id];
+      const ringSkin = ring && ringTexture ? new Skin(ring.material as SkinnedMaterial, RING_PLAIN_OPACITY) : undefined;
+      if (ringSkin && ringTexture) loadRingMap(ringSkin, ringTexture);
+      ringSkin?.setTextured(this.texturesVisible);
+      if (ring) (surface?.object ?? group).add(ring);
       const arrow = new MotionArrow(def);
       group.add(arrow.object);
       const rotation = def.rotation ? new RotationView(def) : undefined;
       if (rotation) group.add(rotation.object);
       parent.add(group);
 
-      this.views.set(def.id, { def, group, mesh, ring, arrow, rotation });
+      this.views.set(def.id, { def, group, mesh, marker, ring, arrow, rotation, surface, skin, ringSkin });
       this.meshes.push(mesh);
     }
   }
@@ -136,6 +154,7 @@ export class SolarSystem {
       view.group.visible = present && enabled;
       view.mesh.visible = !observed;
     }
+    view.marker.visible = view.mesh.visible;
     if (view.ring) view.ring.visible = !observed;
   }
 
@@ -158,6 +177,7 @@ export class SolarSystem {
       if (body) this.present.add(view.def.id);
       this.applyViewVisibility(view);
       if (body && view.rotation) view.rotation.update(snapshot.time.epoch);
+      if (body && view.surface) view.surface.update(snapshot.time.epoch);
       if (!body) continue;
 
       const parentState = view.def.parent ? byId.get(view.def.parent) : undefined;
@@ -195,6 +215,15 @@ export class SolarSystem {
     this.arrowsVisible = visible;
     if (visible) return;
     for (const view of this.views.values()) view.arrow.hide();
+  }
+
+  /** Schaltet alle Oberflächen- und Ringtexturen zwischen Karte und Vollfarbe um. */
+  setTexturesVisible(visible: boolean): void {
+    this.texturesVisible = visible;
+    for (const view of this.views.values()) {
+      view.skin?.setTextured(visible);
+      view.ringSkin?.setTextured(visible);
+    }
   }
 
   /** Rotationsachse und Gitterkugel (Debug-Modus). */
@@ -286,6 +315,9 @@ export class SolarSystem {
   }
 }
 
+const RING_PLAIN_COLOR = 0xc8b98a;
+const RING_PLAIN_OPACITY = 0.6;
+
 function createBodyMesh(def: BodyDefinition): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(def.visualRadius, 48, 32);
   const material =
@@ -297,6 +329,21 @@ function createBodyMesh(def: BodyDefinition): THREE.Mesh {
   return mesh;
 }
 
+/** Bis die Karte geladen ist, bleibt die Vollfarbe sichtbar. Ein Fehler lässt die Farbe stehen. */
+function loadSurfaceMap(skin: Skin, url: string): void {
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(
+    url,
+    (map) => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      skin.setMap(map);
+    },
+    undefined,
+    () => undefined,
+  );
+}
+
 function createRing(def: BodyDefinition): THREE.Mesh {
   const radii = def.ringRadii!;
   const geometry = new THREE.RingGeometry(
@@ -305,11 +352,39 @@ function createRing(def: BodyDefinition): THREE.Mesh {
     96,
   );
   geometry.rotateX(-Math.PI / 2);
+  if (RING_TEXTURES[def.id]) radialUvs(geometry, radii.inner, radii.outer);
   const material = new THREE.MeshBasicMaterial({
-    color: 0xc8b98a,
+    color: RING_PLAIN_COLOR,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.6,
+    opacity: RING_PLAIN_OPACITY,
+    depthWrite: false,
   });
   return new THREE.Mesh(geometry, material);
+}
+
+/** Setzt die UV-Koordinaten so, dass die Textur von innerem nach äußerem Ringrand läuft. */
+function radialUvs(geometry: THREE.BufferGeometry, inner: number, outer: number): void {
+  const position = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const x = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    x.fromBufferAttribute(position, i);
+    const r = Math.hypot(x.x, x.z);
+    uv.setXY(i, (r - inner) / (outer - inner), 0.5);
+  }
+  uv.needsUpdate = true;
+}
+
+/** Farbe und Alphakarte (Streifen, innen → außen) getrennt, damit transparente Bereiche sichtbar sind. */
+function loadRingMap(skin: Skin, texture: RingTexture): void {
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(texture.color, (map) => {
+    map.colorSpace = THREE.SRGBColorSpace;
+    skin.setMap(map);
+  });
+  if (texture.alpha) {
+    loader.load(texture.alpha, (alpha) => skin.setAlphaMap(alpha));
+  }
 }

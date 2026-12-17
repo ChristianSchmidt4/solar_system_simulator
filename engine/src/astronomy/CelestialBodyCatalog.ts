@@ -12,24 +12,26 @@ const SSD_SATS = 'JPL SSD, Planetary Satellite Physical Parameters (https://ssd.
  */
 
 const ROTATION_SOURCE = 'JPL Horizons, Körper-Datenblatt (Periode); IAU WGCCRE 2015 (Polrichtung)';
+const ROTATION_SOURCE_W0 = 'JPL Horizons, Körper-Datenblatt (Periode); IAU WGCCRE 2015 (Polrichtung, W₀)';
 
 /**
  * Siderische Rotation. Perioden und Polrichtungen (RA/Dec, J2000) stammen aus den Horizons-Datenblättern
  * bzw. aus IAU WGCCRE 2015, wo Horizons keinen Wert nennt. Negative Perioden: rückläufige Rotation.
+ * W₀ (IAU WGCCRE 2015) ist für Sonne, Planeten, Pluto und Mond gesetzt, nicht für Ceres (keine Textur).
  */
 const ROTATIONS: Readonly<Partial<Record<string, BodyRotation>>> = Object.freeze({
-  '10': { periodHours: 609.12, poleRaDeg: 286.13, poleDecDeg: 63.87, source: ROTATION_SOURCE },
-  '199': { periodHours: 1407.51, poleRaDeg: 281.01, poleDecDeg: 61.45, source: ROTATION_SOURCE },
-  '299': { periodHours: -5832.44, poleRaDeg: 272.76, poleDecDeg: 67.16, source: ROTATION_SOURCE },
-  '399': { periodHours: 23.934469, poleRaDeg: 0, poleDecDeg: 90, source: ROTATION_SOURCE },
-  '499': { periodHours: 24.622962, poleRaDeg: 317.68143, poleDecDeg: 52.8865, source: ROTATION_SOURCE },
-  '599': { periodHours: 9.92492, poleRaDeg: 268.056595, poleDecDeg: 64.495303, source: ROTATION_SOURCE },
-  '699': { periodHours: 10.656222, poleRaDeg: 40.589, poleDecDeg: 83.537, source: ROTATION_SOURCE },
-  '799': { periodHours: -17.24, poleRaDeg: 257.311, poleDecDeg: -15.175, source: ROTATION_SOURCE },
-  '899': { periodHours: 16.11, poleRaDeg: 299.36, poleDecDeg: 43.46, source: ROTATION_SOURCE },
-  '999': { periodHours: -153.29335, poleRaDeg: 132.993, poleDecDeg: -6.163, source: ROTATION_SOURCE },
+  '10': { periodHours: 609.12, poleRaDeg: 286.13, poleDecDeg: 63.87, w0Deg: 84.176, source: ROTATION_SOURCE_W0 },
+  '199': { periodHours: 1407.51, poleRaDeg: 281.01, poleDecDeg: 61.45, w0Deg: 329.5988, source: ROTATION_SOURCE_W0 },
+  '299': { periodHours: -5832.44, poleRaDeg: 272.76, poleDecDeg: 67.16, w0Deg: 160.2, source: ROTATION_SOURCE_W0 },
+  '399': { periodHours: 23.934469, poleRaDeg: 0, poleDecDeg: 90, w0Deg: 190.147, source: ROTATION_SOURCE_W0 },
+  '499': { periodHours: 24.622962, poleRaDeg: 317.68143, poleDecDeg: 52.8865, w0Deg: 176.63, source: ROTATION_SOURCE_W0 },
+  '599': { periodHours: 9.92492, poleRaDeg: 268.056595, poleDecDeg: 64.495303, w0Deg: 284.95, source: ROTATION_SOURCE_W0 },
+  '699': { periodHours: 10.656222, poleRaDeg: 40.589, poleDecDeg: 83.537, w0Deg: 38.9, source: ROTATION_SOURCE_W0 },
+  '799': { periodHours: -17.24, poleRaDeg: 257.311, poleDecDeg: -15.175, w0Deg: 203.81, source: ROTATION_SOURCE_W0 },
+  '899': { periodHours: 16.11, poleRaDeg: 299.36, poleDecDeg: 43.46, w0Deg: 249.978, source: ROTATION_SOURCE_W0 },
+  '999': { periodHours: -153.29335, poleRaDeg: 132.993, poleDecDeg: -6.163, w0Deg: 236.68, source: ROTATION_SOURCE_W0 },
   '2000001': { periodHours: 9.07417, poleRaDeg: 291.4, poleDecDeg: 66.8, source: ROTATION_SOURCE },
-  '301': { periodHours: 655.718, poleRaDeg: 266.86, poleDecDeg: 65.64, source: ROTATION_SOURCE },
+  '301': { periodHours: 655.718, poleRaDeg: 266.86, poleDecDeg: 65.64, w0Deg: 38.3213, source: ROTATION_SOURCE_W0 },
 });
 
 /** Standardkatalog: Sonne, acht Planeten, Zwergplaneten (Ceres, Pluto) und 37 Monde. Reihenfolge: Eltern vor Kindern. */

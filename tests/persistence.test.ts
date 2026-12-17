@@ -19,7 +19,7 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
     ],
     speedExponent: 1.5,
     paused: true,
-    display: { orbits: false, labels: true, grid: true, debug: false },
+    display: { orbits: false, labels: true, grid: true, textures: false, debug: false },
     hiddenBodyIds: ['501'],
     focusId: '399',
     observerId: null,
@@ -47,6 +47,12 @@ describe('parseSavedState', () => {
 
   it('weist eine andere Format-Version zurück', () => {
     expect(parseSavedState({ ...sample(), version: FORMAT_VERSION + 1 })).toBeNull();
+  });
+
+  it('weist Stände ohne Textur-Schalter zurück (alte Version)', () => {
+    const { textures: _ignored, ...display } = sample().display;
+    expect(parseSavedState({ ...sample(), version: 1, display })).toBeNull();
+    expect(parseSavedState({ ...sample(), display })).toBeNull();
   });
 
   it('weist fehlerhafte Felder zurück', () => {

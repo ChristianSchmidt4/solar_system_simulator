@@ -5,7 +5,7 @@ export { CompensatedSum } from './math/Summation.js';
 export type { StateVector, BodyStateVector } from './models/StateVector.js';
 export type { HorizonsStateVector } from './models/StateVectorResult.js';
 export type { BodyRotation, CelestialBody, CelestialBodyDefinition, CelestialBodyState, GmStatus } from './models/CelestialBody.js';
-export { rotationAxisEcliptic, spinAngleRad } from './astronomy/BodyRotation.js';
+export { rotationAxisEcliptic, rotationNodeEcliptic, primeMeridianAngleRad, spinAngleRad, equatorialToEcliptic } from './astronomy/BodyRotation.js';
 
 export * from './time/Epoch.js';
 export { formatJulianDateTdb } from './time/JulianDateFormat.js';

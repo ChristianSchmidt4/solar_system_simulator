@@ -3,7 +3,7 @@ import { isTriple } from './snapshot';
 import type { Triple } from './snapshot';
 
 export const STORAGE_KEY = 'sonnensystem-simulator:zustand';
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export interface SavedBody {
   readonly id: string;
@@ -17,6 +17,7 @@ export interface SavedDisplay {
   readonly orbits: boolean;
   readonly labels: boolean;
   readonly grid: boolean;
+  readonly textures: boolean;
   readonly debug: boolean;
 }
 
@@ -63,6 +64,7 @@ function isSavedDisplay(value: unknown): value is SavedDisplay {
     typeof display.orbits === 'boolean' &&
     typeof display.labels === 'boolean' &&
     typeof display.grid === 'boolean' &&
+    typeof display.textures === 'boolean' &&
     typeof display.debug === 'boolean'
   );
 }
