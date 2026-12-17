@@ -21,6 +21,7 @@ import { EclipticGrid } from './scene/eclipticGrid';
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const HORIZONS_PROXY_URL = '/horizons-api';
 const SAVE_INTERVAL_MS = 5000;
+const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 120, 180];
 
 function getEl<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -31,6 +32,7 @@ function getEl<T extends HTMLElement>(id: string): T {
 const appEl = getEl<HTMLDivElement>('app');
 const infoEl = getEl<HTMLDivElement>('info');
 const dateEl = getEl<HTMLParagraphElement>('date');
+const resetButton = getEl<HTMLButtonElement>('reset-state');
 const speedInput = getEl<HTMLInputElement>('speed');
 const speedLabel = getEl<HTMLSpanElement>('speed-label');
 const bodyListEl = getEl<HTMLUListElement>('body-list');
@@ -71,7 +73,7 @@ const sky = createSkyDome(SKY_TEXTURE_URL);
 scene.add(sky, starfield);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 200000);
-camera.position.set(0, 120, 180);
+camera.position.set(...DEFAULT_CAMERA_POSITION);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -212,6 +214,52 @@ loadButton.addEventListener('click', () => {
   }
   void startFromHorizons(date);
 });
+
+/** Setzt Datum, Positionen, Geschwindigkeiten und Ansicht auf den Snapshot-Stand (J2000.0) zurück. */
+async function resetToSnapshot(): Promise<void> {
+  if (!window.confirm('Datum und Zustand auf den Startzustand (J2000.0) zurücksetzen? Fokus und Beobachter bleiben erhalten.')) return;
+  resetButton.disabled = true;
+  try {
+    setStatus('Setze zurück …');
+    const initial = await loadSnapshot(SNAPSHOT_URL);
+    const next = new SimulationRunner();
+    next.initializeFromStates(initial.epoch, initial.states);
+    startWith(next);
+    resetView();
+    setStatus('');
+  } catch (error) {
+    setStatus(`Zurücksetzen fehlgeschlagen: ${(error as Error).message}`, true);
+  } finally {
+    resetButton.disabled = false;
+  }
+}
+
+/**
+ * Ansicht und Anzeigeoptionen auf die Standardwerte aus der HTML-Vorgabe zurücksetzen.
+ * Fokus und Beobachter bleiben erhalten; ist ein Beobachter gesetzt, bleibt auch die Kamera an seiner Position.
+ */
+function resetView(): void {
+  for (const def of BODIES) solarSystem.setBodyVisible(def.id, true);
+  clearDistanceChart();
+  speedInput.value = '0';
+  syncSpeed();
+  setPaused(false);
+  setToggle(moonsToggle, true);
+  setToggle(orbitsToggle, true);
+  setToggle(labelsToggle, true);
+  setToggle(gridToggle, false);
+  setToggle(texturesToggle, true);
+  setToggle(debugToggle, false);
+  if (!state.observerId) {
+    camera.position.set(...DEFAULT_CAMERA_POSITION);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  syncVisibilityUi();
+  persistState();
+}
+
+resetButton.addEventListener('click', () => void resetToSnapshot());
 
 const selectButtons = new Map<string, HTMLButtonElement>();
 const visibilityBoxes = new Map<string, HTMLInputElement>();
