@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { primeMeridianAngleRad } from '../../engine/src/index.js';
 import type { BodyRotation, Epoch } from '../../engine/src/index.js';
 import type { BodyDefinition } from '../simulation/bodies';
@@ -6,6 +7,7 @@ import { poleBasisQuaternion } from './surface';
 
 const GRID_RADIUS_FACTOR = 1.25;
 const GRID_OPACITY = 0.25;
+const GRID_TUBE_FACTOR = 0.005;
 const PRIME_MERIDIAN_OPACITY = 0.9;
 const PRIME_MERIDIAN_TUBE_FACTOR = 0.012;
 const AXIS_LENGTH_FACTOR = 2;
@@ -44,41 +46,36 @@ export class RotationView {
   }
 }
 
-function createGrid(def: BodyDefinition): THREE.LineSegments {
+/** Breitenkreise und Längenhalbkreise als dünne Röhren, da WebGL-Linien immer 1 px breit sind. */
+function createGrid(def: BodyDefinition): THREE.Mesh {
   const radius = def.visualRadius * GRID_RADIUS_FACTOR;
-  const points: number[] = [];
-  const pushPath = (path: THREE.Vector3[]): void => {
-    for (let i = 0; i < path.length - 1; i++) {
-      const a = path[i]!;
-      const b = path[i + 1]!;
-      points.push(a.x, a.y, a.z, b.x, b.y, b.z);
-    }
-  };
+  const tubeRadius = radius * GRID_TUBE_FACTOR;
+  const tubes: THREE.BufferGeometry[] = [];
   const point = (lat: number, lon: number): THREE.Vector3 =>
     new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)).multiplyScalar(radius);
 
   for (let k = 1; k <= LATITUDE_LINES; k++) {
     const lat = -Math.PI / 2 + (Math.PI * k) / (LATITUDE_LINES + 1);
     const circle: THREE.Vector3[] = [];
-    for (let s = 0; s <= SEGMENTS; s++) circle.push(point(lat, (2 * Math.PI * s) / SEGMENTS));
-    pushPath(circle);
+    for (let s = 0; s < SEGMENTS; s++) circle.push(point(lat, (2 * Math.PI * s) / SEGMENTS));
+    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(circle, true), SEGMENTS, tubeRadius, 4, true));
   }
   for (let k = 1; k < LONGITUDE_LINES; k++) {
     const lon = (2 * Math.PI * k) / LONGITUDE_LINES;
     const meridian: THREE.Vector3[] = [];
     for (let s = 0; s <= SEGMENTS; s++) meridian.push(point(-Math.PI / 2 + (Math.PI * s) / SEGMENTS, lon));
-    pushPath(meridian);
+    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(meridian), SEGMENTS, tubeRadius, 4, false));
   }
 
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  const material = new THREE.LineBasicMaterial({
+  const geometry = mergeGeometries(tubes);
+  tubes.forEach((tube) => tube.dispose());
+  const material = new THREE.MeshBasicMaterial({
     color: def.color,
     transparent: true,
     opacity: GRID_OPACITY,
     depthWrite: false,
   });
-  return new THREE.LineSegments(geometry, material);
+  return new THREE.Mesh(geometry, material);
 }
 
 /** Nullmeridian (lon = 0) als dünne, deckende Röhre, damit er sich vom übrigen Gitter abhebt. */
