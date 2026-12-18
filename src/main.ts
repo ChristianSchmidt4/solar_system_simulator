@@ -34,6 +34,7 @@ import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import { constellationLabelPosition, createConstellationLines, createStarfield } from './scene/starfield';
 import type { ConstellationRecord, StarRecord } from './simulation/sky';
 import { SolarSystem } from './scene/solarSystem';
+import { BackgroundMusic } from './audio/hintergrundMusik';
 import { EclipticGrid } from './scene/eclipticGrid';
 import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
 import {
@@ -79,6 +80,8 @@ const texturesToggle = getEl<HTMLInputElement>('show-textures');
 const debugToggle = getEl<HTMLInputElement>('show-debug');
 const schematicLabel = getEl<HTMLLabelElement>('schematic-label');
 const schematicToggle = getEl<HTMLInputElement>('show-schematic');
+const musicToggle = getEl<HTMLInputElement>('play-music');
+const backgroundMusic = new BackgroundMusic();
 let distanceChart: HTMLCanvasElement | null = null;
 let displayScale = DISPLAY_SCALE_DEFAULT;
 const distanceHistory = new DistanceHistory();
@@ -237,6 +240,7 @@ function persistState(): void {
     speedExponent: Number(speedInput.value),
     fov: Number(fovInput.value),
     paused: state.paused,
+    music: musicToggle.checked,
     display: {
       orbits: orbitsToggle.checked,
       labels: labelsToggle.checked,
@@ -262,6 +266,7 @@ function applySavedState(saved: SavedState): void {
   fovInput.value = String(saved.fov);
   syncFov();
   setPaused(saved.paused);
+  setToggle(musicToggle, saved.music);
   setToggle(orbitsToggle, saved.display.orbits);
   setToggle(labelsToggle, saved.display.labels);
   setToggle(gridToggle, saved.display.grid);
@@ -879,6 +884,11 @@ fovInput.addEventListener('change', persistState);
 
 orbitsToggle.addEventListener('change', () => {
   solarSystem.setOrbitsVisible(orbitsToggle.checked);
+  persistState();
+});
+
+musicToggle.addEventListener('change', () => {
+  backgroundMusic.setEnabled(musicToggle.checked);
   persistState();
 });
 

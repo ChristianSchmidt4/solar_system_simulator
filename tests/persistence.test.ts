@@ -20,6 +20,7 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
     speedExponent: 1.5,
     fov: 35,
     paused: true,
+    music: false,
     display: { orbits: false, labels: true, grid: true, textures: false, debug: false, scale: 0.5 },
     hiddenBodyIds: ['501'],
     focusId: '399',
@@ -56,11 +57,22 @@ describe('parseSavedState', () => {
     expect(parseSavedState({ ...sample(), display })).toBeNull();
   });
 
-  it('übernimmt Stände der Vorgängerversion mit Originalgröße als Faktor 1', () => {
+  it('übernimmt Stände der Vorgängerversion 3 mit Originalgröße als Faktor 1 und Musik aus', () => {
     const { scale: _ignored, ...display } = sample().display;
-    const legacy = { ...sample(), version: 3, display: { ...display, realSize: false } };
+    const { music: _music, ...rest } = sample();
+    const legacy = { ...rest, version: 3, display: { ...display, realSize: false } };
     expect(parseSavedState(legacy)?.display.scale).toBe(1);
     expect(parseSavedState(legacy)?.display).not.toHaveProperty('realSize');
+    expect(parseSavedState(legacy)?.music).toBe(false);
+  });
+
+  it('übernimmt Stände der Vorgängerversion 4 mit Musik aus', () => {
+    const { music: _ignored, ...rest } = sample();
+    expect(parseSavedState({ ...rest, version: 4 })?.music).toBe(false);
+  });
+
+  it('weist Stände der Version 2 zurück', () => {
+    expect(parseSavedState({ ...sample(), version: 2 })).toBeNull();
   });
 
   it('weist einen Größenfaktor außerhalb von 0,1 bis 10 zurück', () => {
