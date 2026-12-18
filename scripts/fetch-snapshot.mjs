@@ -13,7 +13,7 @@ import {
 const OUTPUT = new URL('../public/data/snapshot.json', import.meta.url);
 const EPOCH = epochFromTdbSeconds(0);
 
-const client = new HorizonsClient({ cache: true });
+const client = new HorizonsClient({ cache: true, log: (message, details) => console.log(message, details) });
 const ids = DEFAULT_CATALOG.definitions().map((d) => d.id);
 console.log(`Lade ${ids.length} Körper für J2000.0 (JD ${epochToJulianDateTdb(EPOCH)} TDB) …`);
 

@@ -261,6 +261,28 @@ describe('HorizonsClient: Parallelität und Cache', () => {
     expect(maxActive).toBe(3);
   });
 
+  it('hält während der Wartezeit eines Retry keinen Slot besetzt', async () => {
+    const order: string[] = [];
+    let failed = false;
+    const base = fixtureFetch();
+    const fetchImpl: FetchLike = (url, init) => {
+      const id = queryOf(url).get('COMMAND')!.replace(/'/g, '');
+      order.push(id);
+      if (id === '399' && !failed) {
+        failed = true;
+        return Promise.resolve(response({ status: 503, body: 'busy' }));
+      }
+      return base(url, init);
+    };
+    const sleep = async (): Promise<void> => {
+      for (let i = 0; i < 1000 && order.length < 3; i++) await new Promise((r) => setTimeout(r, 1));
+    };
+    const set = await new HorizonsClient({ fetch: fetchImpl, sleep, retryBaseDelayMs: 1, maxConcurrency: 1 })
+      .getStateVectors(['399', '10', '199'], J2000);
+    expect(set.states.size).toBe(3);
+    expect(order).toEqual(['399', '10', '199', '399']);
+  });
+
   it('cached identische Anfragen nur auf Wunsch', async () => {
     const calls: string[] = [];
     const cached = client(fixtureFetch(calls), { cache: true });

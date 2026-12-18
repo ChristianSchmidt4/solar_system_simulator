@@ -1,7 +1,7 @@
 import type { Vec3 } from '../math/Vector3.js';
 import { frozenVec3 } from '../math/Vector3.js';
 import type { HorizonsStateVector } from '../models/StateVectorResult.js';
-import { epochToJulianDateTdb, toEpoch } from '../time/Epoch.js';
+import { epochToJulianDateTdb, epochToUtc, toEpoch } from '../time/Epoch.js';
 import type { Epoch, TimeInput } from '../time/Epoch.js';
 import { formatJulianDateTdb } from '../time/JulianDateFormat.js';
 import { Semaphore } from '../util/Semaphore.js';
@@ -53,6 +53,8 @@ export interface HorizonsClientOptions {
   readonly sleep?: (ms: number) => Promise<void>;
   /** Körperkatalog für `getSolarSystemState`. Standard: {@link DEFAULT_CATALOG}. */
   readonly catalog?: CelestialBodyCatalog;
+  /** Lesbare Protokollausgabe: Kopf der Abfrage und Ergebnisblock als Array. Standard: aus. */
+  readonly log?: (message: string, details?: unknown) => void;
 }
 
 export interface GetStatesOptions {
@@ -75,6 +77,10 @@ export interface StateVectorSet {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+type AttemptResult =
+  | { readonly ok: true; readonly body: string }
+  | { readonly ok: false; readonly error: unknown; readonly status?: number; readonly retryAfterMs?: number };
+
 /**
  * Client für die JPL-Horizons-API (Vektortabellen).
  *
@@ -94,6 +100,7 @@ export class HorizonsClient {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly cache: Map<string, Promise<HorizonsStateVector>> | null;
   private readonly catalog: CelestialBodyCatalog;
+  private readonly log: ((message: string, details?: unknown) => void) | undefined;
 
   constructor(options: HorizonsClientOptions = {}) {
     const fetchImpl =
@@ -110,6 +117,7 @@ export class HorizonsClient {
     this.sleep = options.sleep ?? defaultSleep;
     this.cache = options.cache ? new Map() : null;
     this.catalog = options.catalog ?? DEFAULT_CATALOG;
+    this.log = options.log;
     if (!Number.isInteger(this.maxRetries) || this.maxRetries < 0) {
       throw new RangeError('maxRetries muss eine ganze Zahl ≥ 0 sein.');
     }
@@ -122,16 +130,10 @@ export class HorizonsClient {
   async getStateVector(bodyId: string, timestamp: TimeInput, signal?: AbortSignal): Promise<HorizonsStateVector> {
     validateBodyId(bodyId);
     const epoch = toEpoch(timestamp);
-    if (!this.cache) return this.fetchStateVector(bodyId, epoch, signal);
-
-    const key = `${bodyId}|${epoch.tdbSecondsSinceJ2000}`;
-    let entry = this.cache.get(key);
-    if (!entry) {
-      entry = this.fetchStateVector(bodyId, epoch, signal);
-      this.cache.set(key, entry);
-      entry.catch(() => this.cache?.delete(key));
-    }
-    return entry;
+    this.logHeader(epoch, [bodyId]);
+    const state = await this.loadState(bodyId, epoch, signal);
+    this.logResults(epoch, [bodyId], new Map([[bodyId, state]]), new Map());
+    return state;
   }
 
   /**
@@ -147,6 +149,7 @@ export class HorizonsClient {
     if (unique.length === 0) throw new RangeError('Mindestens ein Körper muss angefragt werden.');
     unique.forEach(validateBodyId);
     const epoch = toEpoch(timestamp);
+    this.logHeader(epoch, unique);
 
     type Outcome =
       | { readonly id: string; readonly state: HorizonsStateVector }
@@ -154,7 +157,7 @@ export class HorizonsClient {
     const outcomes = await Promise.all(
       unique.map(async (id): Promise<Outcome> => {
         try {
-          return { id, state: await this.getStateVector(id, epoch, options.signal) };
+          return { id, state: await this.loadState(id, epoch, options.signal) };
         } catch (error) {
           if (options.onMissingEphemeris === 'skip' && error instanceof HorizonsNoEphemerisError) {
             return { id, error };
@@ -183,6 +186,7 @@ export class HorizonsClient {
         );
       }
     }
+    this.logResults(epoch, unique, states, failures);
     return { epoch, states, failures };
   }
 
@@ -222,9 +226,54 @@ export class HorizonsClient {
     return `${this.baseUrl}?${params.toString()}`;
   }
 
+  private loadState(bodyId: string, epoch: Epoch, signal?: AbortSignal): Promise<HorizonsStateVector> {
+    if (!this.cache) return this.fetchStateVector(bodyId, epoch, signal);
+
+    const key = `${bodyId}|${epoch.tdbSecondsSinceJ2000}`;
+    let entry = this.cache.get(key);
+    if (!entry) {
+      entry = this.fetchStateVector(bodyId, epoch, signal);
+      this.cache.set(key, entry);
+      entry.catch(() => this.cache?.delete(key));
+    }
+    return entry;
+  }
+
+  private logHeader(epoch: Epoch, bodyIds: readonly string[]): void {
+    this.log?.(`Horizons-Abfrage: ${bodyIds.length} Körper`, {
+      Körper: bodyIds.join(', '),
+      'Zeitpunkt (TDB, s seit J2000)': epoch.tdbSecondsSinceJ2000,
+      'JD TDB': epochToJulianDateTdb(epoch),
+      'Datum (UTC)': epochToUtc(epoch).toISOString(),
+      Endpunkt: this.baseUrl,
+    });
+  }
+
+  private logResults(
+    epoch: Epoch,
+    bodyIds: readonly string[],
+    states: ReadonlyMap<string, HorizonsStateVector>,
+    failures: ReadonlyMap<string, HorizonsNoEphemerisError>,
+  ): void {
+    if (!this.log) return;
+    const block = bodyIds.map((id) => {
+      const state = states.get(id);
+      if (!state) return { body_id: id, error: failures.get(id)?.message ?? 'keine Ephemeride' };
+      return {
+        body_id: id,
+        name: state.targetName,
+        request_url: decodeURIComponent(this.buildUrl(id, epoch)),
+        position_km: [state.position.x, state.position.y, state.position.z],
+        velocity_km_s: [state.velocity.x, state.velocity.y, state.velocity.z],
+        jd_tdb: state.returnedJulianDateTdb,
+        date_utc: epochToUtc(state.epoch).toISOString(),
+      };
+    });
+    this.log(`Horizons-Ergebnis: ${block.length} Körper`, block);
+  }
+
   private async fetchStateVector(bodyId: string, epoch: Epoch, signal?: AbortSignal): Promise<HorizonsStateVector> {
-    const url = this.buildUrl(bodyId, epoch);
-    const text = await this.semaphore.run(() => this.requestWithRetry(url, bodyId, signal));
+    const text = await this.requestWithRetry(this.buildUrl(bodyId, epoch), bodyId, signal);
     return interpretResponse(text, bodyId, epoch);
   }
 
@@ -235,33 +284,14 @@ export class HorizonsClient {
 
     for (let attempt = 1; attempt <= totalAttempts; attempt++) {
       if (signal?.aborted) throw signal.reason ?? new HorizonsError('Anfrage abgebrochen.');
-      let retryAfterMs: number | undefined;
-      try {
-        const response = await this.fetchOnce(url, signal);
-        lastStatus = response.status;
-        if (response.ok) {
-          const body = await response.text();
-          if (looksLikeJson(body)) return body;
-          lastError = new Error(`Antwort ist kein JSON: ${body.slice(0, 120)}`);
-        } else if (isRetryableStatus(response.status)) {
-          lastError = new Error(`HTTP ${response.status}`);
-          retryAfterMs = parseRetryAfter(response.headers.get('retry-after'));
-        } else {
-          const body = await response.text().catch(() => '');
-          throw new HorizonsApiError(
-            `Horizons antwortete mit HTTP ${response.status} für Körper ${bodyId}: ${body.slice(0, 300)}`,
-            response.status,
-          );
-        }
-      } catch (error) {
-        if (error instanceof HorizonsError) throw error;
-        if (signal?.aborted) throw error;
-        lastError = error;
-      }
+      const result = await this.semaphore.run(() => this.attemptOnce(url, bodyId, signal));
+      if (result.ok) return result.body;
+      lastError = result.error;
+      lastStatus = result.status ?? lastStatus;
 
       if (attempt < totalAttempts) {
         const backoff = Math.min(this.retryBaseDelayMs * 2 ** (attempt - 1), this.retryMaxDelayMs);
-        await this.sleep(Math.min(Math.max(retryAfterMs ?? 0, backoff), this.retryMaxDelayMs));
+        await this.sleep(Math.min(Math.max(result.retryAfterMs ?? 0, backoff), this.retryMaxDelayMs));
       }
     }
 
@@ -271,6 +301,39 @@ export class HorizonsClient {
       lastStatus,
       { cause: lastError },
     );
+  }
+
+  /** Ein einzelner HTTP-Versuch. Läuft im Semaphor, die Wartezeit zwischen Versuchen nicht. */
+  private async attemptOnce(url: string, bodyId: string, signal?: AbortSignal): Promise<AttemptResult> {
+    try {
+      const response = await this.fetchOnce(url, signal);
+      if (response.ok) {
+        const body = await response.text();
+        if (looksLikeJson(body)) return { ok: true, body };
+        return {
+          ok: false,
+          status: response.status,
+          error: new Error(`Antwort ist kein JSON: ${body.slice(0, 120)}`),
+        };
+      }
+      if (isRetryableStatus(response.status)) {
+        return {
+          ok: false,
+          status: response.status,
+          error: new Error(`HTTP ${response.status}`),
+          retryAfterMs: parseRetryAfter(response.headers.get('retry-after')),
+        };
+      }
+      const body = await response.text().catch(() => '');
+      throw new HorizonsApiError(
+        `Horizons antwortete mit HTTP ${response.status} für Körper ${bodyId}: ${body.slice(0, 300)}`,
+        response.status,
+      );
+    } catch (error) {
+      if (error instanceof HorizonsError) throw error;
+      if (signal?.aborted) throw error;
+      return { ok: false, error };
+    }
   }
 
   private async fetchOnce(url: string, callerSignal?: AbortSignal): ReturnType<FetchLike> {

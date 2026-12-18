@@ -232,7 +232,11 @@ async function startFromHorizons(date: Date): Promise<void> {
   loadButton.disabled = true;
   try {
     setStatus('Lade Daten von JPL Horizons …');
-    const client = new HorizonsClient({ cache: true, baseUrl: new URL(HORIZONS_PROXY_URL, window.location.href).href });
+    const client = new HorizonsClient({
+      cache: true,
+      baseUrl: new URL(HORIZONS_PROXY_URL, window.location.href).href,
+      log: (message, details) => console.info(message, details),
+    });
     const next = new SimulationRunner(new SolarSystemSimulation({ client, missingGm: 'test-particle' }));
     await next.initializeFromHorizons(date);
     startWith(next);

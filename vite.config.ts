@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { Agent } from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { defineConfig, type Plugin } from 'vite';
+import { DEFAULT_CATALOG } from './engine/src/astronomy/CelestialBodyCatalog.ts';
 
 const FAVICON_SVG = readFileSync(fileURLToPath(new URL('./public/favicon.svg', import.meta.url)), 'utf8');
 
@@ -97,7 +99,9 @@ function webManifestPlugin(): Plugin {
 }
 
 // Horizons sendet keine CORS-Header. Nur für den Entwicklungsserver leitet Vite die Anfragen weiter;
-// der Produktionsbuild bleibt rein statisch.
+// der Produktionsbuild bleibt rein statisch. Der Agent erlaubt je Körper zwei gleichzeitige Verbindungen.
+const HORIZONS_MAX_SOCKETS = 2 * DEFAULT_CATALOG.definitions().length;
+
 export default defineConfig({
   plugins: [webManifestPlugin()],
   server: {
@@ -106,6 +110,7 @@ export default defineConfig({
         target: 'https://ssd.jpl.nasa.gov',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/horizons-api/, '/api/horizons.api'),
+        agent: new Agent({ keepAlive: true, maxSockets: HORIZONS_MAX_SOCKETS }),
       },
     },
   },
