@@ -284,18 +284,37 @@ body.ui-collapsed #info {
   line-height: 1.4;
 }
 
-#camera-pos {
+#top-right {
   position: fixed;
   right: 16px;
   top: 16px;
   display: grid;
-  gap: 4px;
+  gap: 8px;
+  align-items: start;
+}
+
+#top-right > * {
   padding: 8px 12px;
   font-size: 12px;
   background: rgba(10, 14, 28, 0.75);
   border: 1px solid rgba(120, 140, 200, 0.3);
   border-radius: 10px;
   backdrop-filter: blur(6px);
+}
+
+#zoom-display {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #e8ecf5;
+}
+
+body.ui-collapsed #zoom-display {
+  display: none;
+}
+
+#camera-pos {
+  display: grid;
+  gap: 4px;
 }
 
 #camera-pos[hidden] {

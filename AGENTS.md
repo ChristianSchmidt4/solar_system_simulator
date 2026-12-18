@@ -63,6 +63,8 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   Nach dem Start oder einem Neuladen wachsen sie erst an.
 - Monde werden relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt (`displayOffset`). Das ist gewollt.
 - Körpergrößen sind nicht maßstabsgetreu (`visualRadius`).
+- Die Zoom-Anzeige oben rechts ist nur im aufgeklappten Panel sichtbar (`body.ui-collapsed`). Im eingeklappten
+  Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt
   richtet sich nach dem kürzesten Umlauf (Phobos, ca. 7,6 h), daher ist die Simulation langsamer als Kepler-Bahnen.
 - Der Horizons-Abruf zur Laufzeit läuft nur im Dev-Server über den Vite-Proxy `/horizons-api`

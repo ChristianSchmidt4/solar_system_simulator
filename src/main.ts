@@ -59,6 +59,7 @@ const cameraInputs: Record<CameraAxis, HTMLInputElement> = {
   z: getEl<HTMLInputElement>('cam-z'),
 };
 const cameraPosEl = getEl<HTMLDivElement>('camera-pos');
+const zoomDisplayEl = getEl<HTMLDivElement>('zoom-display');
 const observerEl = getEl<HTMLSpanElement>('observer');
 const dateInput = getEl<HTMLInputElement>('load-date');
 const loadButton = getEl<HTMLButtonElement>('load-horizons');
@@ -713,6 +714,15 @@ function updateLabels(): void {
   }
 }
 
+/** Abstand der Kamera zum Blickziel als Zoom-Anzeige oben rechts. */
+function updateZoom(): void {
+  const eye = sceneToKm(camera.position);
+  const target = sceneToKm(controls.target);
+  const distance = Math.hypot(eye.x - target.x, eye.y - target.y, eye.z - target.z);
+  const text = `Zoom: ${formatDistance(distance)}`;
+  if (zoomDisplayEl.textContent !== text) zoomDisplayEl.textContent = text;
+}
+
 /** Kameraposition in Ekliptik-km (Ursprung Baryzentrum). Ein Feld mit Eingabefokus bleibt unverändert. */
 function updateCameraPosition(): void {
   const p = sceneToKm(camera.position);
@@ -773,6 +783,7 @@ function frame(now: number): void {
 
   controls.update();
   updateCameraPosition();
+  updateZoom();
   eclipticGrid.update(
     controls.target,
     camera.position.distanceTo(controls.target),
