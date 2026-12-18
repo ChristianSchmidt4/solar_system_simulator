@@ -9,8 +9,8 @@
     <link rel="icon" type="image/svg+xml" href="/solar_system_simulator/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script type="module" crossorigin src="/solar_system_simulator/assets/index-CONVouBo.js"></script>
-    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-DFitk2MW.css">
+    <script type="module" crossorigin src="/solar_system_simulator/assets/index-CXiWg6Kk.js"></script>
+    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-C_RtxdQM.css">
   </head>
   <body>
     <div id="app"></div>
@@ -65,12 +65,15 @@
       </div>
     </div>
     <div id="info"></div>
-    <div id="camera-pos" hidden>
-      <span class="title">Beobachter (Ekliptik)</span>
-      <span id="observer" class="observer-name">Beobachter: frei</span>
-      <label>x <input id="cam-x" type="text" inputmode="decimal" autocomplete="off" /></label>
-      <label>y <input id="cam-y" type="text" inputmode="decimal" autocomplete="off" /></label>
-      <label>z <input id="cam-z" type="text" inputmode="decimal" autocomplete="off" /></label>
+    <div id="top-right">
+      <div id="zoom-display" title="Zoom ist die Entfernung der Kamera zum Blickziel (Fokus-Körper, ohne Fokus die Sonne). Angegeben in km. Das Sichtfeld ist fest (50°), der sichtbare Bereich ergibt sich aus dieser Entfernung.">Zoom: –</div>
+      <div id="camera-pos" hidden>
+        <span class="title">Beobachter (Ekliptik)</span>
+        <span id="observer" class="observer-name">Beobachter: frei</span>
+        <label>x <input id="cam-x" type="text" inputmode="decimal" autocomplete="off" /></label>
+        <label>y <input id="cam-y" type="text" inputmode="decimal" autocomplete="off" /></label>
+        <label>z <input id="cam-z" type="text" inputmode="decimal" autocomplete="off" /></label>
+      </div>
     </div>
   </body>
 </html>
