@@ -14,7 +14,7 @@ N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physi
 - Aufklappbare Körperliste (Planeten mit ihren Monden) zum Fokussieren, alternativ per Mausklick
   (mit Strg+Klick wird der Körper zum Beobachter: die Kamera fliegt mit ihm mit, der Körper selbst wird nicht gezeichnet; Bahnspur und Monde bleiben sichtbar. Im Infobereich lässt sich der Beobachter über „Als Beobachter setzen“ bzw. „Beobachter lösen“ umschalten. Das 👁 in der Körperliste markiert ihn.)
 - Für den fokussierten Körper: Infotext sowie live Entfernung und Geschwindigkeit relativ zum Eltern-Körper
-- Checkbox „Debug-Modus“: blendet im Infotext die Position des fokussierten Körpers (Ekliptik, Ursprung Baryzentrum) sowie seine Entfernung zum Beobachter ein (ist ein Körper als Beobachter gesetzt, steht dort „Entfernung zu <Name>“); Position und Entfernung sind adaptiv formatiert: ab 1000 km mit Zehnerpotenz in 3er-Schritten (z. B. `· 10⁶ km`), die Koordinaten teilen sich eine Einheit. Darunter zeigt ein kleines Liniendiagramm die Entfernung zum Beobachter über die Zeit, ohne Zeitbegrenzung (Datum auf der Zeitachse). Beim Überfahren mit der Maus zeigt ein Tooltip Entfernung und Zeitpunkt (UTC) des nächsten Messpunkts. Es wird beim Wechsel des Fokus geleert; Strg+Klick löscht es nicht. Außerdem zeigt jeder sichtbare Körper im Debug-Modus einen 3D-Pfeil (Zylinder und Kegel) in seiner Farbe mit 25 % Deckkraft. Er zeigt in Richtung der Geschwindigkeit relativ zum Eltern-Körper, seine Länge wächst mit dem Betrag. Ebenfalls nur im Debug-Modus zeigt jeder Körper mit bekannter Rotation seine Rotationsachse (Linie durch den Körper, Richtung des Nordpols) und eine Gitterkugel in seiner Farbe mit 25 % Deckkraft. Die Kugel hat etwas mehr Radius als der Körper und dreht sich mit der Rotationsperiode um die Achse; bei rückläufiger Rotation läuft sie rückwärts.
+- Checkbox „Debug-Modus“: blendet im Infotext die Position des fokussierten Körpers (Ekliptik, Ursprung Baryzentrum) sowie seine Entfernung zum Beobachter ein (ist ein Körper als Beobachter gesetzt, steht dort „Entfernung zu <Name>“); Position und Entfernung sind adaptiv formatiert: ab 1000 km mit Zehnerpotenz in 3er-Schritten (z. B. `· 10⁶ km`), die Koordinaten teilen sich eine Einheit. Darunter zeigt ein kleines Liniendiagramm die Entfernung zum Beobachter über die Zeit, ohne Zeitbegrenzung (Datum auf der Zeitachse). Beim Überfahren mit der Maus zeigt ein Tooltip Entfernung und Zeitpunkt (UTC) des nächsten Messpunkts. Es wird beim Wechsel des Fokus geleert; Strg+Klick löscht es nicht. Außerdem zeigt jeder sichtbare Körper im Debug-Modus einen 3D-Pfeil (Zylinder und Kegel) in seiner Farbe mit 25 % Deckkraft. Er zeigt in Richtung der Geschwindigkeit relativ zum Eltern-Körper, seine Länge wächst mit dem Betrag. Ebenfalls nur im Debug-Modus zeigt jeder Körper mit bekannter Rotation seine Rotationsachse (Linie durch den Körper, Richtung des Nordpols) und eine Gitterkugel in seiner Farbe mit 25 % Deckkraft. Die Kugel hat etwas mehr Radius als der Körper und dreht sich mit der Rotationsperiode um die Achse; bei rückläufiger Rotation läuft sie rückwärts. Ihr dicker Längenkreis ist der Nullmeridian und liegt wie die Oberflächenkarte beim Meridianwinkel W = W₀ + Eigenrotation (bei der Erde ist das Greenwich).
 - Jeder Planet, Zwergplanet und Mond lässt sich in der Liste einzeln ausblenden; beim Ausblenden eines Planeten werden auch seine Monde ausgeblendet. Der Sammel-Schalter für Monde wirkt auf alle Monde. Ausgeblendete Körper werden weiter berechnet.
 - Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Die Zoomgrenzen (Mindest- und Höchstabstand zum Fokus) gelten weiterhin und korrigieren die Position beim nächsten Frame.
 - Ein-/ausblendbare Bahnspuren und Namensschilder
@@ -118,7 +118,11 @@ tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/
 - Der Snapshot gilt für das Datum seiner Erzeugung. Ein Datum davor oder weit danach lädst du über den
   Horizons-Button oder mit `npm run snapshot`.
 - Der Horizons-Abruf zur Laufzeit funktioniert nur im Dev-Server (`npm run dev`), weil Horizons keine
-  CORS-Header sendet und Vite die Anfrage über `/horizons-api` weiterleitet.
+  CORS-Header sendet und Vite die Anfrage über `/horizons-api` weiterleitet. Der Proxy erlaubt doppelt so viele
+  Verbindungen wie es Körper gibt. Die Abfrage (Körper, Zeitpunkt in TDB und UTC, Ergebnisse je Körper) steht
+  in der Browser-Konsole.
+- Die Rotation der Körper ist für J2000.0 festgelegt (Polrichtung fest, ohne Präzession). Der Nullmeridian folgt
+  der Zeit, ist aber nur nahe J2000.0 exakt.
 
 ## Oberflächentexturen
 
@@ -128,8 +132,9 @@ den simulierten Punktsternen umgeschaltet. Die Sternkarte ist im Äquatorsystem 
 Himmelsnordpol, die Bildmitte der Frühlingspunkt (Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
 Der Schalter wird gespeichert (Format-Version 2, ältere Stände werden verworfen).
 
-Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von externen Servern (URLs in
-`src/simulation/surfaces.ts`). Erde und Mond stammen aus den three.js-Beispieltexturen, die übrigen aus dem
+Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (NASA Blue Marble 2002, Public Domain, 8192×4096,
+Nullmeridian in der Bildmitte). Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von
+externen Servern (URLs in `src/simulation/surfaces.ts`). Mond stammt aus den three.js-Beispieltexturen, die übrigen aus dem
 Repository `threex.planets` (MIT-Lizenz für den Code). Die Herkunft der Bilder ist in beiden Fällen nicht
 eindeutig dokumentiert. Vor einer Veröffentlichung sollten die Lizenzen der Karten geprüft werden.
 Io, Europa, Ganymed, Kallisto, Phobos, Deimos und Titan haben Karten als eingebettete Data-URLs

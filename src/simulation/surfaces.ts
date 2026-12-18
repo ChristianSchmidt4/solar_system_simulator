@@ -2,7 +2,7 @@ import { DEIMOS_MAP_URL, EUROPA_MAP_URL, GANYMED_MAP_URL, IO_MAP_URL, KALLISTO_M
 
 /** Oberflächentextur eines Körpers als äquirektangulare Karte (Länge und Breite). */
 export interface SurfaceTexture {
-  /** Öffentlich erreichbare URL mit CORS-Header (`Access-Control-Allow-Origin: *`). */
+  /** Lokaler Pfad unter `public/` oder öffentlich erreichbare URL mit CORS-Header (`Access-Control-Allow-Origin: *`). */
   url: string;
   /** Optionale Höhenkarte (Graustufen) für Relief; wirkt nur zusammen mit der Farbkarte. */
   bump?: string;
@@ -15,6 +15,8 @@ const THREE_JS_SOURCE = 'three.js-Beispieltexturen (Lizenz im Repo nicht eindeut
 const THREEX_IMAGES = 'https://raw.githubusercontent.com/jeromeetienne/threex.planets/master/images';
 const THREEX_SOURCE = 'threex.planets (MIT, jeromeetienne), Herkunft der Bilder im Repo nicht angegeben';
 const EMBEDDED_NASA_SOURCE = 'NASA-Fotos über Wikimedia Commons (Public Domain), zu Äquatorkarten umgerechnet';
+const LOCAL_TEXTURES = `${import.meta.env.BASE_URL}textures`;
+const BLUE_MARBLE_SOURCE = 'NASA Blue Marble 2002 (Public Domain), über Wikimedia Commons auf 8192×4096 verkleinert';
 
 /** Ringstreifen: Farbe und optional Alphakarte, jeweils von innerem zu äußerem Ringrand. */
 export interface RingTexture {
@@ -50,9 +52,9 @@ export const SURFACE_TEXTURES: Readonly<Record<string, SurfaceTexture>> = Object
   },
   '299': { url: `${THREEX_IMAGES}/venusmap.jpg`, source: THREEX_SOURCE },
   '399': {
-    url: `${THREE_JS_PLANETS}/earth_atmos_2048.jpg`,
+    url: `${LOCAL_TEXTURES}/earth_8k.jpg`,
     bump: `${THREEX_IMAGES}/earthbump1k.jpg`,
-    source: `${THREE_JS_SOURCE}; Höhenkarte: ${THREEX_SOURCE}`,
+    source: `${BLUE_MARBLE_SOURCE}; Höhenkarte: ${THREEX_SOURCE}`,
   },
   '301': {
     url: `${THREE_JS_PLANETS}/moon_1024.jpg`,

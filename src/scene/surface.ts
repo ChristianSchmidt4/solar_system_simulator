@@ -5,8 +5,17 @@ import { vectorToScene } from '../simulation/layout';
 
 /** Lokale Polrichtung der Kugelgeometrie (SphereGeometry hat ihre Pole auf +Y). */
 const LOCAL_POLE = new THREE.Vector3(0, 1, 0);
-/** SphereGeometry legt u = 0 auf −X (phi = 0), der Nullmeridian der Karte liegt also um π versetzt. */
-const SPHERE_U0_OFFSET = Math.PI;
+
+/**
+ * Ausrichtung der lokalen Achsen auf den Körper: +Y zeigt zum Pol, +X zum aufsteigenden Knoten (W = 0).
+ * Eine Drehung um +Y um den Meridianwinkel W bringt +X dann auf den Nullmeridian.
+ */
+export function poleBasisQuaternion(rotation: BodyRotation): THREE.Quaternion {
+  const axis = unit(vectorToScene(rotationAxisEcliptic(rotation)));
+  const node = unit(vectorToScene(rotationNodeEcliptic(rotation)));
+  const basis = new THREE.Matrix4().makeBasis(node, axis, node.clone().cross(axis));
+  return new THREE.Quaternion().setFromRotationMatrix(basis);
+}
 
 /**
  * Kugel mit Oberflächenkarte in ihrer Polausrichtung. Die Gruppe `object` richtet den Pol aus,
@@ -20,15 +29,12 @@ export class BodySurface {
     private readonly mesh: THREE.Mesh,
     private readonly rotation: BodyRotation,
   ) {
-    const axis = unit(vectorToScene(rotationAxisEcliptic(rotation)));
-    const node = unit(vectorToScene(rotationNodeEcliptic(rotation)));
-    const basis = new THREE.Matrix4().makeBasis(node, axis, node.clone().cross(axis));
-    this.object.quaternion.setFromRotationMatrix(basis);
+    this.object.quaternion.copy(poleBasisQuaternion(rotation));
     this.object.add(mesh);
   }
 
   update(epoch: Epoch): void {
-    const angle = primeMeridianAngleRad(this.rotation, epoch) + SPHERE_U0_OFFSET;
+    const angle = primeMeridianAngleRad(this.rotation, epoch);
     this.spin.setFromAxisAngle(LOCAL_POLE, angle);
     this.mesh.quaternion.copy(this.spin);
   }

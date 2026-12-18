@@ -139,10 +139,20 @@ Polrichtungen aus IAU WGCCRE 2015. `rotationAxisEcliptic()` rechnet den Pol in E
 und `primeMeridianAngleRad()` den Meridianwinkel W = W₀ + Eigenrotation. W₀ (`w0Deg`) ist für Sonne, Planeten, Pluto und Mond
 gesetzt (IAU WGCCRE 2015), bei Ceres fehlt der Wert. Die Phase ist bei J2000.0 null. Die Rotation hat keinen Einfluss auf die Dynamik.
 
+Modellgrenze: Die Polrichtung gilt fest für J2000.0. Präzession und Nutation sind nicht modelliert (bei der Erde
+etwa 1,4° je Jahrhundert), und die Periode ist konstant. Nur der Winkel um die Achse folgt der Zeit seit J2000.0.
+Bei Zeitpunkten nahe J2000.0 stimmt der Nullmeridian: Greenwich zeigt bei J2000.0 (UT ≈ 12 h) zur Sonne und zwölf
+Stunden später von ihr weg (`engine/tests/astronomy/PrimeMeridianSun.test.ts`).
+
 ## Horizons-Client
 
 `HorizonsClient` holt Vektortabellen mit begrenzter Parallelität (Standard 4), Wiederholungen mit
-exponentieller Wartezeit, Zeitlimit und optionalem In-Memory-Cache. Fehler sind typisiert
+exponentieller Wartezeit, Zeitlimit und optionalem In-Memory-Cache. Alle Körper werden parallel angefragt
+(`getStateVectors` wartet auf alle). Der Semaphor begrenzt nur einen einzelnen HTTP-Versuch. Bei einem
+temporären Fehler (z. B. HTTP 503) wird nur diese Anfrage bis zu `maxRetries` (Standard 3) mal wiederholt,
+mit Wartezeit 500, 1000, 2000 ms (`retryBaseDelayMs`, Verdopplung, Obergrenze `retryMaxDelayMs`). Die Wartezeit
+belegt keinen Slot, die anderen Körper laufen weiter. Optional gibt `log(message, details)` den Kopf der Abfrage
+(Körper, TDB, JD, Datum UTC) und den Ergebnisblock als Array aus. Fehler sind typisiert
 (`HorizonsApiError`, `HorizonsNetworkError`, `HorizonsNoEphemerisError`, `HorizonsParseError`,
 `HorizonsTimeMismatchError`). Mit `onMissingEphemeris: 'exclude'` werden Körper ohne Ephemeride
 ausgelassen, statt abzubrechen.

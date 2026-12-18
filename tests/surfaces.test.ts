@@ -10,9 +10,10 @@ describe('SURFACE_TEXTURES', () => {
     }
   });
 
-  it('nutzt ausschließlich https-URLs', () => {
+  it('nutzt https-URLs, data-URLs oder lokale Pfade', () => {
     for (const [id, texture] of Object.entries(SURFACE_TEXTURES)) {
-      expect(['https:', 'data:']).toContain(new URL(texture.url).protocol);
+      const isLocal = texture.url.startsWith('/');
+      expect(isLocal || ['https:', 'data:'].includes(new URL(texture.url).protocol), id).toBe(true);
       expect(texture.source.length, id).toBeGreaterThan(10);
     }
   });

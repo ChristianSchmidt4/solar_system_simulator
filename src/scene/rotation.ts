@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { rotationAxisEcliptic, spinAngleRad } from '../../engine/src/index.js';
+import { primeMeridianAngleRad } from '../../engine/src/index.js';
 import type { BodyRotation, Epoch } from '../../engine/src/index.js';
 import type { BodyDefinition } from '../simulation/bodies';
-import { vectorToScene } from '../simulation/layout';
+import { poleBasisQuaternion } from './surface';
 
 const GRID_RADIUS_FACTOR = 1.25;
 const GRID_OPACITY = 0.25;
@@ -25,20 +25,18 @@ export class RotationView {
   constructor(def: BodyDefinition) {
     if (!def.rotation) throw new Error(`Keine Rotationsdaten für ${def.name}.`);
     this.rotation = def.rotation;
-    const pole = vectorToScene(rotationAxisEcliptic(def.rotation));
-    const axis = new THREE.Vector3(pole.x, pole.y, pole.z).normalize();
 
     this.spinner = new THREE.Group();
     this.spinner.add(createGrid(def), createPrimeMeridian(def));
 
     this.object.add(this.spinner, createAxis(def));
-    this.object.quaternion.setFromUnitVectors(LOCAL_POLE, axis);
+    this.object.quaternion.copy(poleBasisQuaternion(def.rotation));
     this.object.visible = false;
   }
 
-  /** Dreht das Gitter um die eigene Polachse. Die Achse selbst bleibt fest. */
+  /** Dreht das Gitter um die eigene Polachse auf den Meridianwinkel W. Die Achse selbst bleibt fest. */
   update(epoch: Epoch): void {
-    this.spinner.rotation.y = spinAngleRad(this.rotation, epoch);
+    this.spinner.rotation.y = primeMeridianAngleRad(this.rotation, epoch);
   }
 
   setVisible(visible: boolean): void {

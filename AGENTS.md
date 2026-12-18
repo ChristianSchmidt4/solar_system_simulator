@@ -36,6 +36,20 @@ Dieses Projekt ist eine rein clientseitige TypeScript-Anwendung mit three.js und
 - Koordinaten: Die Ekliptik-Z-Achse wird auf three.js-Y abgebildet (`displayOffset`).
 - Positionen sind in der Szene relativ zum Eltern-Körper gesetzt (Gruppen-Hierarchie).
 
+## Rotation und Nullmeridian
+
+- Die Engine liefert Polrichtung (`rotationAxisEcliptic`), Knoten (`rotationNodeEcliptic`) und Meridianwinkel
+  `W = W₀ + Eigenrotation` (`primeMeridianAngleRad`, Zeit-Delta zu J2000.0 über die Periode). Die Polrichtung ist
+  fest für J2000.0, Präzession und Nutation gibt es nicht. Nur der Winkel um die Achse hängt von der Zeit ab.
+- Die Szene richtet Karte und Debug-Gitter über dieselbe Funktion `poleBasisQuaternion` (`src/scene/surface.ts`) aus:
+  lokal +Y zeigt zum Pol, +X zum aufsteigenden Knoten (W = 0). Das Mesh bzw. das Gitter wird danach um +Y um
+  `primeMeridianAngleRad` gedreht. Kein zusätzlicher Offset: `SphereGeometry` legt die Kartenmitte (u = 0,5) auf +X,
+  und äquirektangulare Erdkarten haben Greenwich in der Bildmitte. Neue Karten müssen dieser Konvention folgen
+  (Nullmeridian in der Bildmitte), sonst die Karte verschieben, nicht den Winkel.
+- Kein Gitter oder keine Karte darf eigene Drehwinkel (z. B. nur `spinAngleRad` ohne W₀) berechnen.
+- Prüfung: `tests/primeMeridian.test.ts` (Szene) und `engine/tests/astronomy/PrimeMeridianSun.test.ts` (Engine)
+  stellen sicher, dass Greenwich bei J2000.0 (UT ≈ 12 h) zur Sonne zeigt und zwölf Stunden später von ihr weg.
+
 ## Befehle
 
 ```bash
@@ -69,6 +83,17 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   richtet sich nach dem kürzesten Umlauf (Phobos, ca. 7,6 h), daher ist die Simulation langsamer als Kepler-Bahnen.
 - Der Horizons-Abruf zur Laufzeit läuft nur im Dev-Server über den Vite-Proxy `/horizons-api`
   (Horizons sendet keine CORS-Header). Im statischen Build schlägt er ohne eigenen Proxy fehl.
+  Der Proxy nutzt einen `https.Agent` mit `keepAlive` und `maxSockets` = 2 × Anzahl Katalogkörper
+  (`vite.config.ts`, wächst mit dem Katalog). Ein eigener Proxy sollte mindestens so viele Verbindungen erlauben.
+- `HorizonsClient` fragt alle Körper parallel ab (`getStateVectors`, `Promise.all`, begrenzt durch `maxConcurrency`,
+  Standard 4). Der Semaphor umschließt nur einen einzelnen HTTP-Versuch, nicht die Wartezeit zwischen Wiederholungen:
+  Ein Körper mit HTTP 503 wird einzeln bis zu 3-mal mit exponentieller Wartezeit (500, 1000, 2000 ms) wiederholt,
+  die übrigen laufen weiter. Der Aufruf wartet auf alle.
+- Die optionale Client-Option `log(message, details)` gibt je Abfrage einmal den Kopf (Körperliste, TDB-Sekunden,
+  JD und Datum UTC) und danach den Ergebnisblock als Array aus (Schlüssel in snake_case, z. B. `position_km`,
+  `date_utc`). Das Snapshot-Skript und der Horizons-Button in `main.ts` schalten sie ein, sonst ist sie aus.
+  `scripts/fetch-snapshot.mjs` importiert `engine/dist`: vor `npm run snapshot` die Engine bauen.
+- Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (Blue Marble, Nullmeridian in der Bildmitte).
 - Der Zustand wird im `localStorage` unter dem Schlüssel `sonnensystem-simulator:zustand` gespeichert
   (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`). Gespeichert werden nur Zustände,
   die nicht aus Konstanten folgen: Simulationszeitpunkt (TDB), Positionen und Geschwindigkeiten je Körper,
