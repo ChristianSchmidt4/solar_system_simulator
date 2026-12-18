@@ -17,6 +17,7 @@ import type { SavedBody, SavedState } from './simulation/persistence';
 import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
 import { SolarSystem } from './scene/solarSystem';
+import { BackgroundMusic } from './audio/hintergrundMusik';
 import { EclipticGrid } from './scene/eclipticGrid';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
@@ -46,6 +47,8 @@ const labelsToggle = getEl<HTMLInputElement>('show-labels');
 const gridToggle = getEl<HTMLInputElement>('show-grid');
 const texturesToggle = getEl<HTMLInputElement>('show-textures');
 const debugToggle = getEl<HTMLInputElement>('show-debug');
+const musicToggle = getEl<HTMLInputElement>('play-music');
+const backgroundMusic = new BackgroundMusic();
 let distanceChart: HTMLCanvasElement | null = null;
 const distanceHistory = new DistanceHistory();
 const pauseButton = getEl<HTMLButtonElement>('pause');
@@ -135,6 +138,7 @@ function persistState(): void {
     bodies,
     speedExponent: Number(speedInput.value),
     paused: state.paused,
+    music: musicToggle.checked,
     display: {
       orbits: orbitsToggle.checked,
       labels: labelsToggle.checked,
@@ -156,6 +160,7 @@ function applySavedState(saved: SavedState): void {
   speedInput.value = String(saved.speedExponent);
   syncSpeed();
   setPaused(saved.paused);
+  setToggle(musicToggle, saved.music);
   setToggle(orbitsToggle, saved.display.orbits);
   setToggle(labelsToggle, saved.display.labels);
   setToggle(gridToggle, saved.display.grid);
@@ -627,6 +632,11 @@ speedInput.addEventListener('change', persistState);
 
 orbitsToggle.addEventListener('change', () => {
   solarSystem.setOrbitsVisible(orbitsToggle.checked);
+  persistState();
+});
+
+musicToggle.addEventListener('change', () => {
+  backgroundMusic.setEnabled(musicToggle.checked);
   persistState();
 });
 

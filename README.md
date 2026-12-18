@@ -147,6 +147,24 @@ Phobos und Deimos stammen aus dem Gedächtnis und sind nicht online geprüft. Ce
 Die Ringe von Saturn und Uranus haben Farb- und Alphastreifen
 aus demselben Repository. Uranus hat jetzt einen Ring, der vorher fehlte.
 
+## Hintergrundmusik
+
+Die Checkbox „Hintergrundmusik“ spielt zufällig wechselnde Stücke in Schleife mit Überblendung ab. Sie ist beim ersten
+Start ausgeschaltet und wird gespeichert (Format-Version 3, ältere Stände werden verworfen). Die Wiedergabe beginnt
+erst nach einer Nutzeraktion, weil der Browser Autoplay blockiert.
+
+Die Stücke liegen nicht im Projekt. Sie werden erst beim Einschalten direkt von archive.org gestreamt
+(`preload="none"`), es gibt keine statischen Audio-Assets. Ohne Internetzugriff bleibt die Musik stumm.
+
+| Titel | Urheber | Lizenz | Quelle |
+|---|---|---|---|
+| Gymnopédie (Iteration 2) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
+| Gymnopédie (Iteration 8) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
+| Gymnopédie (Iteration 9) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
+| Nocturne (Iteration 2) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheNocturnesIterations |
+
+Die Titelliste steht in `src/simulation/musicPlaylist.ts`, die Wiedergabe in `src/audio/hintergrundMusik.ts`.
+
 ## Lizenz
 
 ISC

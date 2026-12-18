@@ -3,7 +3,7 @@ import { isTriple } from './snapshot';
 import type { Triple } from './snapshot';
 
 export const STORAGE_KEY = 'sonnensystem-simulator:zustand';
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export interface SavedBody {
   readonly id: string;
@@ -33,6 +33,8 @@ export interface SavedState {
   /** Position des Zeitraffer-Schiebereglers (Zehnerexponent). */
   readonly speedExponent: number;
   readonly paused: boolean;
+  /** Hintergrundmusik eingeschaltet. */
+  readonly music: boolean;
   readonly display: SavedDisplay;
   /** Körper, die der Nutzer selbst ausgeblendet hat. */
   readonly hiddenBodyIds: readonly string[];
@@ -80,6 +82,7 @@ export function parseSavedState(json: unknown): SavedState | null {
     saved.bodies.every(isSavedBody) &&
     isFiniteNumber(saved.speedExponent) &&
     typeof saved.paused === 'boolean' &&
+    typeof saved.music === 'boolean' &&
     isSavedDisplay(saved.display) &&
     Array.isArray(saved.hiddenBodyIds) &&
     saved.hiddenBodyIds.every((id) => typeof id === 'string') &&

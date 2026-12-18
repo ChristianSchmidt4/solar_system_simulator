@@ -19,6 +19,7 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
     ],
     speedExponent: 1.5,
     paused: true,
+    music: false,
     display: { orbits: false, labels: true, grid: true, textures: false, debug: false },
     hiddenBodyIds: ['501'],
     focusId: '399',
@@ -53,6 +54,12 @@ describe('parseSavedState', () => {
     const { textures: _ignored, ...display } = sample().display;
     expect(parseSavedState({ ...sample(), version: 1, display })).toBeNull();
     expect(parseSavedState({ ...sample(), display })).toBeNull();
+  });
+
+  it('weist Stände ohne Musik-Schalter zurück (Version 2)', () => {
+    const { music: _ignored, ...rest } = sample();
+    expect(parseSavedState({ ...rest, version: 2 })).toBeNull();
+    expect(parseSavedState(rest)).toBeNull();
   });
 
   it('weist fehlerhafte Felder zurück', () => {
