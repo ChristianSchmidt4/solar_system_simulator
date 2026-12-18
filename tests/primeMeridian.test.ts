@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CATALOG, epochFromTdbSeconds, primeMeridianAngleRad } from '../engine/src/index.js';
+import {
+  DEFAULT_CATALOG,
+  epochFromTdbSeconds,
+  primeMeridianAngleRad,
+  rotationAxisEcliptic,
+  rotationNodeEcliptic,
+} from '../engine/src/index.js';
 import type { Epoch } from '../engine/src/index.js';
 import { vectorToScene } from '../src/simulation/layout';
+import { SimulationRunner } from '../src/simulation/runner';
 import { parseSnapshot } from '../src/simulation/snapshot';
 import { poleBasisQuaternion } from '../src/scene/surface';
 
@@ -67,5 +74,34 @@ describe('Nullmeridian in der Szene', () => {
     const after = meridianDirection(epochFromTdbSeconds(6 * HOUR));
     expect(THREE.MathUtils.radToDeg(before.angleTo(after))).toBeCloseTo(90.0, 0);
     expect(before.clone().cross(after).dot(axis)).toBeGreaterThan(0);
+  });
+});
+
+describe('Mond (gebunden rotierend)', () => {
+  it('der Nullmeridian zeigt im Mittel zur Erde, die Libration bleibt unter 12°', () => {
+    const moon = DEFAULT_CATALOG.get('301')!.rotation!;
+    const runner = new SimulationRunner();
+    const initial = parseSnapshot(JSON.parse(readFileSync(new URL('../public/data/snapshot.json', import.meta.url), 'utf8')));
+    runner.initializeFromStates(initial.epoch, initial.states);
+    const k = rotationAxisEcliptic(moon);
+    const n = rotationNodeEcliptic(moon);
+    const e = { x: k.y * n.z - k.z * n.y, y: k.z * n.x - k.x * n.z, z: k.x * n.y - k.y * n.x };
+    const lons: number[] = [];
+    for (let day = 0; day <= 28; day++) {
+      const state = runner.getState();
+      const m = state.bodies.find((b) => b.id === '301')!;
+      const earthBody = state.bodies.find((b) => b.id === '399')!;
+      const v = {
+        x: earthBody.position.x - m.position.x,
+        y: earthBody.position.y - m.position.y,
+        z: earthBody.position.z - m.position.z,
+      };
+      const w = primeMeridianAngleRad(moon, state.time.epoch);
+      const lon = Math.atan2(v.x * e.x + v.y * e.y + v.z * e.z, v.x * n.x + v.y * n.y + v.z * n.z) - w;
+      lons.push(THREE.MathUtils.radToDeg(Math.atan2(Math.sin(lon), Math.cos(lon))));
+      runner.advance(86400, 0);
+    }
+    expect(Math.max(...lons.map(Math.abs))).toBeLessThan(12);
+    expect(Math.abs(lons.reduce((a, b) => a + b, 0) / lons.length)).toBeLessThan(6);
   });
 });
