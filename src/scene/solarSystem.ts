@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SimulationSnapshot, Vec3 } from '../../engine/src/index.js';
 import { BODIES, SUN_ID, type BodyDefinition, type BodyKind } from '../simulation/bodies';
-import { displayOffset, kmToScene, vectorToScene } from '../simulation/layout';
+import { displayOffset, displayRadius, kmToScene, vectorToScene } from '../simulation/layout';
 import { Trail, trailAlpha } from '../simulation/trail';
 import { BodyVisibility } from '../simulation/visibility';
 import { createCenterMarker } from './centerMarker';
@@ -20,7 +20,10 @@ const ARROW_UNITS_PER_KM_PER_SECOND = 0.1;
 
 export interface BodyView {
   def: BodyDefinition;
+  /** Position relativ zum Eltern-Körper; enthält Monde, aber nicht die Körpergröße. */
   group: THREE.Group;
+  /** Alles, was die Körpergröße trägt (Kugel, Kreuz, Ring, Gitter, Pfeil). Skalierung nach `displayRadius`. */
+  shape: THREE.Group;
   mesh: THREE.Mesh;
   marker: THREE.LineSegments;
   ring?: THREE.Mesh;
@@ -51,6 +54,7 @@ export class SolarSystem {
   private arrowsVisible = false;
   private rotationsVisible = false;
   private texturesVisible = true;
+  private stretched = false;
   private observedId: string | null = null;
   private trailTime = Number.NaN;
 
@@ -65,45 +69,44 @@ export class SolarSystem {
       const parent = def.parent ? this.get(def.parent).group : root;
 
       const group = new THREE.Group();
+      const shape = new THREE.Group();
       const mesh = createBodyMesh(def);
       const surfaceTexture = SURFACE_TEXTURES[def.id];
       const surface = def.rotation && surfaceTexture ? new BodySurface(mesh, def.rotation) : undefined;
       const skin = surfaceTexture ? new Skin(mesh.material as SkinnedMaterial) : undefined;
       if (skin && surfaceTexture) loadSurfaceMap(skin, surfaceTexture);
       skin?.setTextured(this.texturesVisible);
-      group.add(surface?.object ?? mesh);
+      shape.add(surface?.object ?? mesh);
       const marker = createCenterMarker(def);
-      group.add(marker);
+      shape.add(marker);
       const ring = def.ringRadii ? createRing(def) : undefined;
       const ringTexture = RING_TEXTURES[def.id];
       const ringSkin = ring && ringTexture ? new Skin(ring.material as SkinnedMaterial, RING_PLAIN_OPACITY) : undefined;
       if (ringSkin && ringTexture) loadRingMap(ringSkin, ringTexture);
       ringSkin?.setTextured(this.texturesVisible);
-      if (ring) (surface?.object ?? group).add(ring);
+      if (ring) (surface?.object ?? shape).add(ring);
       const arrow = new MotionArrow(def);
-      group.add(arrow.object);
+      shape.add(arrow.object);
       const rotation = def.rotation ? new RotationView(def) : undefined;
-      if (rotation) group.add(rotation.object);
+      if (rotation) shape.add(rotation.object);
+      group.add(shape);
       parent.add(group);
 
-      this.views.set(def.id, { def, group, mesh, marker, ring, arrow, rotation, surface, skin, ringSkin });
+      this.views.set(def.id, { def, group, shape, mesh, marker, ring, arrow, rotation, surface, skin, ringSkin });
       this.meshes.push(mesh);
     }
   }
 
   /** Nur sichtbare Körper sind anklickbar (der Raycaster ignoriert `visible` sonst). */
   get pickables(): THREE.Mesh[] {
-    return this.meshes.filter((mesh) => {
-      const id = mesh.userData.bodyId as string;
-      return this.isShown(id) && !this.isObserved(id);
-    });
+    return this.meshes.filter((mesh) => this.isShown(mesh.userData.bodyId as string));
   }
 
   isObserved(id: string): boolean {
     return this.observedId === id;
   }
 
-  /** Der beobachtete Körper wird nicht gezeichnet, damit er die Sicht nicht verdeckt. Bahn und Monde bleiben. */
+  /** Der beobachtete Körper bleibt sichtbar; nur seine Bahnspur, sein Pfeil und sein Rotationsgitter entfallen. */
   setObserved(id: string | null): void {
     this.observedId = id;
     this.applyVisibility();
@@ -146,22 +149,34 @@ export class SolarSystem {
   private applyViewVisibility(view: BodyView): void {
     const present = this.present.has(view.def.id);
     const enabled = this.visibility.isEnabled(view.def.id);
-    const observed = this.isObserved(view.def.id);
     if (view.def.kind === 'star') {
       view.group.visible = present;
-      view.mesh.visible = enabled && !observed;
+      view.mesh.visible = enabled;
     } else {
       view.group.visible = present && enabled;
-      view.mesh.visible = !observed;
+      view.mesh.visible = true;
     }
     view.marker.visible = view.mesh.visible;
-    if (view.ring) view.ring.visible = !observed;
   }
 
   get(id: string): BodyView {
     const view = this.views.get(id);
     if (!view) throw new Error(`Unbekannter Himmelskörper: ${id}`);
     return view;
+  }
+
+  /** Gestreckter Modus: Monde und Körper vergrößert. Aus: alles maßstäblich, nur kleine Körper bleiben mindestens sichtbar. */
+  setStretched(stretched: boolean): void {
+    this.stretched = stretched;
+  }
+
+  /** Skaliert jeden Körper auf seinen Darstellungsradius. Maßstäblich hängt die Mindestgröße vom Kameraabstand ab. */
+  updateScale(camera: THREE.Vector3): void {
+    for (const view of this.views.values()) {
+      view.group.getWorldPosition(worldPosition);
+      const radius = displayRadius(view.def, this.stretched, worldPosition.distanceTo(camera));
+      view.shape.scale.setScalar(radius / view.def.visualRadius);
+    }
   }
 
   /**
@@ -193,7 +208,8 @@ export class SolarSystem {
         z: body.position.z - parentState.position.z,
       };
       const parentIsSun = parentState.id === SUN_ID;
-      const offset = displayOffset(relative, parentIsSun ? undefined : this.get(parentState.id).def.visualRadius);
+      const parentRadius = this.stretched && !parentIsSun ? this.get(parentState.id).def.visualRadius : undefined;
+      const offset = displayOffset(relative, parentRadius);
       view.group.position.set(offset.x, offset.y, offset.z);
 
       if (recordTrails) this.recordTrail(view, periods.get(view.def.id), elapsed);
@@ -250,7 +266,8 @@ export class SolarSystem {
       return;
     }
     const d = vectorToScene(velocityKmPerSecond);
-    view.arrow.set(new THREE.Vector3(d.x, d.y, d.z).normalize(), speed * ARROW_UNITS_PER_KM_PER_SECOND);
+    const length = (speed * ARROW_UNITS_PER_KM_PER_SECOND) / view.shape.scale.x;
+    view.arrow.set(new THREE.Vector3(d.x, d.y, d.z).normalize(), length);
   }
 
   private syncTrailVisibility(): void {
@@ -315,6 +332,7 @@ export class SolarSystem {
   }
 }
 
+const worldPosition = new THREE.Vector3();
 const RING_PLAIN_COLOR = 0xc8b98a;
 const RING_PLAIN_OPACITY = 0.6;
 

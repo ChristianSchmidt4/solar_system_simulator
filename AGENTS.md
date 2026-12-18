@@ -75,8 +75,10 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
 
 - Bahnlinien sind Spuren der tatsächlich berechneten Positionen (Länge etwa ein Umlauf), keine Ellipsen.
   Nach dem Start oder einem Neuladen wachsen sie erst an.
-- Monde werden relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt (`displayOffset`). Das ist gewollt.
-- Körpergrößen sind nicht maßstabsgetreu (`visualRadius`).
+- Standardmäßig ist alles maßstäblich (Checkbox „Originalgröße“ an): Radien aus `radiusKm`, Abstände aus der Engine.
+  Kleine Körper bekommen eine kamera-abhängige Mindestgröße (`MIN_APPARENT_RADIUS_RAD`, `displayRadius`).
+- Ohne Originalgröße werden Monde relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt
+  (`displayOffset`) und alle Körper mit `visualRadius` gezeichnet. Das ist gewollt.
 - Die Zoom-Anzeige oben rechts ist nur im aufgeklappten Panel sichtbar (`body.ui-collapsed`). Im eingeklappten
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt

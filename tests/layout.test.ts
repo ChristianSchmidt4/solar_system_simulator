@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ASTRONOMICAL_UNIT_KM } from '../engine/src/index.js';
 import {
   AU_SCALE,
+  MIN_APPARENT_RADIUS_RAD,
   SATELLITE_MIN_CLEARANCE,
   displayOffset,
+  displayRadius,
   kmToScene,
   sceneToKm,
   vectorToScene,
@@ -12,6 +14,37 @@ import {
 describe('kmToScene', () => {
   it('bildet 1 AU auf AU_SCALE ab', () => {
     expect(kmToScene(ASTRONOMICAL_UNIT_KM)).toBeCloseTo(AU_SCALE, 9);
+  });
+});
+
+describe('displayRadius', () => {
+  const sun = { visualRadius: 2.5, radiusKm: 695700 };
+  const earth = { visualRadius: 0.42, radiusKm: 6371.01 };
+  const farAway = 1e6;
+
+  it('liefert im gestreckten Modus immer den Darstellungsradius', () => {
+    expect(displayRadius(earth, true, farAway)).toBe(0.42);
+  });
+
+  it('liefert im maßstäblichen Modus den Katalogradius, wenn er groß genug ist', () => {
+    expect(displayRadius(sun, false, 100)).toBeCloseTo(kmToScene(695700), 12);
+  });
+
+  it('hebt kleine Körper auf den Mindestwinkel an', () => {
+    const distance = 100;
+    expect(displayRadius(earth, false, distance)).toBeCloseTo(distance * MIN_APPARENT_RADIUS_RAD, 12);
+  });
+
+  it('fällt ohne Katalogradius auf den Darstellungsradius zurück', () => {
+    expect(displayRadius({ visualRadius: 0.05 }, false, 100)).toBe(0.05);
+  });
+
+  it('hält die Sonne größer als Erde und Mond, auch wenn der Mindestwinkel greift', () => {
+    const moon = { visualRadius: 0.12, radiusKm: 1737.4 };
+    const sceneDistance = 100;
+    const sunR = displayRadius(sun, false, sceneDistance);
+    expect(sunR).toBeGreaterThan(displayRadius(earth, false, sceneDistance));
+    expect(sunR).toBeGreaterThan(displayRadius(moon, false, sceneDistance));
   });
 });
 

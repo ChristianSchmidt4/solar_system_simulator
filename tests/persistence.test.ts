@@ -18,6 +18,7 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
       { id: '399', position: [4, 5, 6], velocity: [0.4, 0.5, 0.6] },
     ],
     speedExponent: 1.5,
+    fov: 35,
     paused: true,
     display: { orbits: false, labels: true, grid: true, textures: false, debug: false },
     hiddenBodyIds: ['501'],
@@ -55,6 +56,11 @@ describe('parseSavedState', () => {
     expect(parseSavedState({ ...sample(), display })).toBeNull();
   });
 
+  it('übernimmt Stände ohne Originalgröße-Schalter als maßstäblich', () => {
+    const { realSize: _ignored, ...display } = sample().display;
+    expect(parseSavedState({ ...sample(), display })).not.toBeNull();
+  });
+
   it('weist fehlerhafte Felder zurück', () => {
     expect(parseSavedState(null)).toBeNull();
     expect(parseSavedState({ ...sample(), paused: 'ja' })).toBeNull();
@@ -62,6 +68,13 @@ describe('parseSavedState', () => {
     expect(parseSavedState({ ...sample(), cameraPosition: [1, 2] })).toBeNull();
     expect(parseSavedState({ ...sample(), bodies: [{ id: '10', position: [1, 2, 3] }] })).toBeNull();
     expect(parseSavedState({ ...sample(), focusId: 42 })).toBeNull();
+    expect(parseSavedState({ ...sample(), fov: Number.NaN })).toBeNull();
+  });
+
+  it('weist Stände ohne Blickwinkel zurück (alte Version)', () => {
+    const { fov: _ignored, ...withoutFov } = sample();
+    expect(parseSavedState({ ...withoutFov, version: 2 })).toBeNull();
+    expect(parseSavedState(withoutFov)).toBeNull();
   });
 });
 

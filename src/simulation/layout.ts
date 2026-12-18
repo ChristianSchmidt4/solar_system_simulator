@@ -10,8 +10,24 @@ export const SATELLITE_DISTANCE_SCALE = 5;
 /** Mindestabstand eines Mondes vom Planetenmittelpunkt als Vielfaches des Planeten-Darstellungsradius. */
 export const SATELLITE_MIN_CLEARANCE = 1.6;
 
+/** Mindestwinkelradius im maßstäblichen Modus (rad). Bei 1000 px Bildhöhe und 50° Sichtfeld etwa 2 px. */
+export const MIN_APPARENT_RADIUS_RAD = 0.002;
+
 export function kmToScene(km: number): number {
   return (km / ASTRONOMICAL_UNIT_KM) * AU_SCALE;
+}
+
+/**
+ * Darstellungsradius eines Körpers in Szenen-Einheiten. Gestreckt: `visualRadius`. Maßstäblich: der Katalogradius,
+ * mindestens aber der Radius, unter dem der Körper aus `distanceScene` den Mindestwinkel erreicht.
+ */
+export function displayRadius(
+  body: { visualRadius: number; radiusKm?: number },
+  stretched: boolean,
+  distanceScene: number,
+): number {
+  if (stretched || body.radiusKm === undefined) return body.visualRadius;
+  return Math.max(kmToScene(body.radiusKm), distanceScene * MIN_APPARENT_RADIUS_RAD);
 }
 
 /** Umkehrung von displayOffset ohne Parent-Radius: Szenen-Position in Ekliptik-km (Ursprung Baryzentrum). */

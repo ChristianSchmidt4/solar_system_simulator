@@ -27,6 +27,10 @@
         Zeitraffer: <span id="speed-label">1 Tage/s</span>
         <input id="speed" type="range" min="-2" max="3" step="0.01" value="0" />
       </label>
+      <label>
+        Blickwinkel: <span id="fov-label">50°</span>
+        <input id="fov" type="range" min="5" max="75" step="1" value="50" />
+      </label>
       <details id="body-panel" class="panel" open>
         <summary>Himmelskörper</summary>
         <div class="tree-actions">
@@ -47,6 +51,9 @@
         <input id="show-moons" type="checkbox" checked /> Monde anzeigen
       </label>
       <label class="check">
+        <input id="real-size" type="checkbox" checked /> Originalgröße (maßstäblich)
+      </label>
+      <label class="check">
         <input id="show-textures" type="checkbox" checked /> Oberflächentexturen anzeigen
       </label>
       <button id="pause">Pause</button>
@@ -65,7 +72,7 @@
     </div>
     <div id="info"></div>
     <div id="top-right">
-      <div id="zoom-display" title="Zoom ist die Entfernung der Kamera zum Blickziel (Fokus-Körper, ohne Fokus die Sonne). Angegeben in km. Das Sichtfeld ist fest (50°), der sichtbare Bereich ergibt sich aus dieser Entfernung.">Zoom: –</div>
+      <div id="zoom-display" title="Zoom ist die Entfernung der Kamera zum Blickziel (Fokus-Körper, ohne Fokus die Sonne). Angegeben in km. Der Blickwinkel (Sichtfeld) ist im Panel einstellbar; der sichtbare Bereich ergibt sich aus dieser Entfernung und dem Blickwinkel.">Zoom: –</div>
       <div id="camera-pos" hidden>
         <span class="title">Beobachter (Ekliptik)</span>
         <span id="observer" class="observer-name">Beobachter: frei</span>

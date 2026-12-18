@@ -37,10 +37,13 @@ const dateEl = getEl<HTMLParagraphElement>('date');
 const resetButton = getEl<HTMLButtonElement>('reset-state');
 const speedInput = getEl<HTMLInputElement>('speed');
 const speedLabel = getEl<HTMLSpanElement>('speed-label');
+const fovInput = getEl<HTMLInputElement>('fov');
+const fovLabel = getEl<HTMLSpanElement>('fov-label');
 const bodyListEl = getEl<HTMLUListElement>('body-list');
 const focusNoneButton = getEl<HTMLButtonElement>('focus-none');
 const uiToggleButton = getEl<HTMLButtonElement>('ui-toggle');
 const moonsToggle = getEl<HTMLInputElement>('show-moons');
+const realSizeToggle = getEl<HTMLInputElement>('real-size');
 const orbitsToggle = getEl<HTMLInputElement>('show-orbits');
 const labelsToggle = getEl<HTMLInputElement>('show-labels');
 const gridToggle = getEl<HTMLInputElement>('show-grid');
@@ -84,7 +87,8 @@ camera.position.set(...DEFAULT_CAMERA_POSITION);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.minDistance = 0.5;
+const DEFAULT_MIN_DISTANCE = 0.5;
+controls.minDistance = DEFAULT_MIN_DISTANCE;
 controls.maxDistance = 10000;
 
 const solarSystem = new SolarSystem(scene);
@@ -134,6 +138,7 @@ function persistState(): void {
     epochTdbSeconds: current.epoch.tdbSecondsSinceJ2000,
     bodies,
     speedExponent: Number(speedInput.value),
+    fov: Number(fovInput.value),
     paused: state.paused,
     display: {
       orbits: orbitsToggle.checked,
@@ -141,6 +146,7 @@ function persistState(): void {
       grid: gridToggle.checked,
       textures: texturesToggle.checked,
       debug: debugToggle.checked,
+      realSize: realSizeToggle.checked,
     },
     hiddenBodyIds: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.id),
     focusId: state.focusId,
@@ -155,11 +161,14 @@ function persistState(): void {
 function applySavedState(saved: SavedState): void {
   speedInput.value = String(saved.speedExponent);
   syncSpeed();
+  fovInput.value = String(saved.fov);
+  syncFov();
   setPaused(saved.paused);
   setToggle(orbitsToggle, saved.display.orbits);
   setToggle(labelsToggle, saved.display.labels);
   setToggle(gridToggle, saved.display.grid);
   setToggle(texturesToggle, saved.display.textures);
+  setToggle(realSizeToggle, saved.display.realSize ?? true);
   for (const id of saved.hiddenBodyIds) solarSystem.setBodyVisible(id, false);
   syncVisibilityUi();
   if (saved.focusId && solarSystem.isShown(saved.focusId)) setFocus(saved.focusId);
@@ -289,6 +298,7 @@ function resetView(): void {
   setToggle(labelsToggle, true);
   setToggle(gridToggle, false);
   setToggle(texturesToggle, true);
+  setToggle(realSizeToggle, true);
   setToggle(debugToggle, false);
   if (!state.observerId) {
     camera.position.set(...DEFAULT_CAMERA_POSITION);
@@ -436,28 +446,29 @@ renderer.domElement.addEventListener('pointerup', (event) => {
   }
 });
 
-/** Setzt den Beobachter auf die aktuelle Position des Körpers und behält die Blickrichtung bei. */
-function jumpTo(id: string): void {
-  const target = new THREE.Vector3();
-  solarSystem.get(id).group.getWorldPosition(target);
-  const direction = camera.position.clone().sub(controls.target);
-  if (direction.lengthSq() === 0) direction.set(0, 1, 0);
-  direction.normalize();
-  camera.position.copy(target).addScaledVector(direction, controls.minDistance);
-  controls.update();
+/** Darstellungsradius des Körpers in Szenen-Einheiten, so wie er gerade gezeichnet wird. */
+function renderedRadius(id: string): number {
+  const view = solarSystem.get(id);
+  return view.def.visualRadius * view.shape.scale.x;
 }
 
-/** Der Beobachter steht auf dem Körper und fliegt mit ihm mit; der Körper selbst wird nicht gezeichnet. */
+/** Der Beobachter steht auf dem Körper; die Kamera rückt um seinen Radius auf der Sichtlinie vor und fliegt mit ihm mit. */
 function startObserving(id: string): void {
-  jumpTo(id);
   if (state.focusId !== id) setFocus(id);
-  solarSystem.get(id).group.getWorldPosition(controls.target);
   setObserver(id);
+  const body = new THREE.Vector3();
+  solarSystem.get(id).group.getWorldPosition(body);
+  const sight = body.clone().sub(camera.position);
+  const distance = sight.length();
+  controls.target.copy(body);
+  if (distance > 0) camera.position.addScaledVector(sight, renderedRadius(id) / distance);
+  controls.update();
 }
 
 function setObserver(id: string | null): void {
   state.observerId = id;
   lastObserverPosition = null;
+  controls.minDistance = id ? renderedRadius(id) : DEFAULT_MIN_DISTANCE;
   solarSystem.setObserved(id);
   syncObserverUi();
   persistState();
@@ -617,6 +628,11 @@ moonsToggle.addEventListener('change', () => {
   persistState();
 });
 
+realSizeToggle.addEventListener('change', () => {
+  solarSystem.setStretched(!realSizeToggle.checked);
+  persistState();
+});
+
 function syncSpeed(): void {
   state.speed = sliderToSpeed(Number(speedInput.value));
   speedLabel.textContent = formatTimeScale(state.speed);
@@ -624,6 +640,15 @@ function syncSpeed(): void {
 
 speedInput.addEventListener('input', syncSpeed);
 speedInput.addEventListener('change', persistState);
+
+function syncFov(): void {
+  camera.fov = Number(fovInput.value);
+  camera.updateProjectionMatrix();
+  fovLabel.textContent = `${fovInput.value}°`;
+}
+
+fovInput.addEventListener('input', syncFov);
+fovInput.addEventListener('change', persistState);
 
 orbitsToggle.addEventListener('change', () => {
   solarSystem.setOrbitsVisible(orbitsToggle.checked);
@@ -786,6 +811,7 @@ function frame(now: number): void {
   }
 
   controls.update();
+  solarSystem.updateScale(camera.position);
   updateCameraPosition();
   updateZoom();
   eclipticGrid.update(
@@ -802,6 +828,7 @@ function frame(now: number): void {
 
 dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
+solarSystem.setStretched(!realSizeToggle.checked);
 solarSystem.setTexturesVisible(texturesToggle.checked);
 sky.visible = texturesToggle.checked;
 starfield.visible = !texturesToggle.checked;

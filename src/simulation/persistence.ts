@@ -3,7 +3,7 @@ import { isTriple } from './snapshot';
 import type { Triple } from './snapshot';
 
 export const STORAGE_KEY = 'sonnensystem-simulator:zustand';
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export interface SavedBody {
   readonly id: string;
@@ -19,6 +19,8 @@ export interface SavedDisplay {
   readonly grid: boolean;
   readonly textures: boolean;
   readonly debug: boolean;
+  /** Originalgröße (maßstäblich). Fehlt in älteren Ständen, dann maßstäblich. */
+  readonly realSize?: boolean;
 }
 
 /**
@@ -32,6 +34,8 @@ export interface SavedState {
   readonly bodies: readonly SavedBody[];
   /** Position des Zeitraffer-Schiebereglers (Zehnerexponent). */
   readonly speedExponent: number;
+  /** Vertikaler Blickwinkel der Kamera in Grad. */
+  readonly fov: number;
   readonly paused: boolean;
   readonly display: SavedDisplay;
   /** Körper, die der Nutzer selbst ausgeblendet hat. */
@@ -65,7 +69,8 @@ function isSavedDisplay(value: unknown): value is SavedDisplay {
     typeof display.labels === 'boolean' &&
     typeof display.grid === 'boolean' &&
     typeof display.textures === 'boolean' &&
-    typeof display.debug === 'boolean'
+    typeof display.debug === 'boolean' &&
+    (display.realSize === undefined || typeof display.realSize === 'boolean')
   );
 }
 
@@ -79,6 +84,7 @@ export function parseSavedState(json: unknown): SavedState | null {
     Array.isArray(saved.bodies) &&
     saved.bodies.every(isSavedBody) &&
     isFiniteNumber(saved.speedExponent) &&
+    isFiniteNumber(saved.fov) &&
     typeof saved.paused === 'boolean' &&
     isSavedDisplay(saved.display) &&
     Array.isArray(saved.hiddenBodyIds) &&
