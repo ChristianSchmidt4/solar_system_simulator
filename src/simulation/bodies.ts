@@ -16,6 +16,8 @@ export type BodyKind = 'star' | 'planet' | 'dwarf-planet' | 'moon';
 export interface BodyDefinition extends BodyAppearance {
   /** Horizons-ID aus dem Engine-Katalog, z. B. "399". */
   id: string;
+  /** Lesbarer, stabiler Kurzname für URLs, z. B. "earth". */
+  slug: string;
   kind: BodyKind;
   name: string;
   /** Zentralkörper; fehlt bei der Sonne. */
@@ -41,6 +43,57 @@ function kindOf(def: CelestialBodyDefinition): BodyKind {
 }
 
 const FALLBACK_COLOR = 0xaaaaaa;
+
+const SLUGS: Record<string, string> = {
+  '10': 'sun',
+  '199': 'mercury',
+  '299': 'venus',
+  '399': 'earth',
+  '301': 'moon',
+  '499': 'mars',
+  '401': 'phobos',
+  '402': 'deimos',
+  '599': 'jupiter',
+  '501': 'io',
+  '502': 'europa',
+  '503': 'ganymede',
+  '504': 'callisto',
+  '505': 'amalthea',
+  '506': 'himalia',
+  '514': 'thebe',
+  '516': 'metis',
+  '699': 'saturn',
+  '601': 'mimas',
+  '602': 'enceladus',
+  '603': 'tethys',
+  '604': 'dione',
+  '605': 'rhea',
+  '606': 'titan',
+  '607': 'hyperion',
+  '608': 'iapetus',
+  '609': 'phoebe',
+  '610': 'janus',
+  '611': 'epimetheus',
+  '612': 'helene',
+  '615': 'atlas',
+  '616': 'prometheus',
+  '617': 'pandora',
+  '618': 'pan',
+  '799': 'uranus',
+  '701': 'ariel',
+  '702': 'umbriel',
+  '703': 'titania',
+  '704': 'oberon',
+  '705': 'miranda',
+  '899': 'neptune',
+  '801': 'triton',
+  '802': 'nereid',
+  '999': 'pluto',
+  '901': 'charon',
+  '902': 'nix',
+  '903': 'hydra',
+  '2000001': 'ceres',
+};
 
 const PLANET_APPEARANCE: Record<string, BodyAppearance> = {
   '10': {
@@ -137,6 +190,7 @@ function appearanceOf(def: CelestialBodyDefinition): BodyAppearance {
 export const BODIES: BodyDefinition[] = DEFAULT_CATALOG.definitions().map((def) => ({
   ...appearanceOf(def),
   id: def.id,
+  slug: SLUGS[def.id] ?? def.id,
   kind: kindOf(def),
   name: def.name,
   parent: def.parentId,
@@ -148,4 +202,8 @@ export const BODIES: BodyDefinition[] = DEFAULT_CATALOG.definitions().map((def) 
 
 export function findBody(id: string): BodyDefinition | undefined {
   return BODIES.find((body) => body.id === id);
+}
+
+export function findBodyBySlug(slug: string): BodyDefinition | undefined {
+  return BODIES.find((body) => body.slug === slug);
 }

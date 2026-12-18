@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HorizonsClient, SolarSystemSimulation, epochFromTdbSeconds, epochToUtc } from '../engine/src/index.js';
-import { BODIES, findBody } from './simulation/bodies';
+import { BODIES, findBody, findBodyBySlug } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
@@ -14,6 +14,7 @@ import { loadSnapshot } from './simulation/snapshot';
 import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
 import { readSavedState, savedStatesFor, writeSavedState, FORMAT_VERSION } from './simulation/persistence';
 import type { SavedBody, SavedState } from './simulation/persistence';
+import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
 import { SolarSystem } from './scene/solarSystem';
 import { EclipticGrid } from './scene/eclipticGrid';
@@ -22,6 +23,7 @@ const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const HORIZONS_PROXY_URL = '/horizons-api';
 const SAVE_INTERVAL_MS = 5000;
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 120, 180];
+const launchSearch = window.location.search;
 
 function getEl<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -168,6 +170,37 @@ function applySavedState(saved: SavedState): void {
   persistState();
 }
 
+/** Übernimmt Fokus und Beobachter aus der Adresse, sobald sie Parameter enthält. Der Beobachter hat Vorrang. */
+function applyViewQuery(search: string): void {
+  const view = readViewQuery(search, new Set(BODIES.map((def) => def.slug)));
+  if (view.focusSlug !== null || view.observerSlug !== null) {
+    const observer = view.observerSlug ? findBodyBySlug(view.observerSlug) : undefined;
+    const focus = view.focusSlug ? findBodyBySlug(view.focusSlug) : undefined;
+    const observerId = observer && solarSystem.isShown(observer.id) ? observer.id : null;
+    const focusId = focus && solarSystem.isShown(focus.id) ? focus.id : null;
+    if (observerId) startObserving(observerId);
+    else {
+      setFocus(focusId);
+      setObserver(null);
+    }
+  }
+  syncViewQuery();
+}
+
+/** Spiegelt Fokus und Beobachter als Slugs in die Adresszeile, ohne die Seite neu zu laden. */
+function syncViewQuery(): void {
+  const url = new URL(window.location.href);
+  url.search = writeViewQuery(url.search, {
+    focusSlug: slugOf(state.focusId),
+    observerSlug: slugOf(state.observerId),
+  });
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+}
+
+function slugOf(id: string | null): string | null {
+  return id === null ? null : (findBody(id)?.slug ?? null);
+}
+
 function setToggle(toggle: HTMLInputElement, checked: boolean): void {
   toggle.checked = checked;
   toggle.dispatchEvent(new Event('change'));
@@ -187,6 +220,7 @@ async function startFromSnapshot(): Promise<void> {
     }
     startWith(next);
     if (saved && savedStates) applySavedState(saved);
+    applyViewQuery(launchSearch);
     setStatus('');
   } catch (error) {
     setStatus(`Snapshot konnte nicht geladen werden: ${(error as Error).message}`, true);
@@ -422,6 +456,7 @@ function setObserver(id: string | null): void {
   solarSystem.setObserved(id);
   syncObserverUi();
   persistState();
+  syncViewQuery();
 }
 
 /** Zeigt den Beobachter in der Körperliste (👁), im Infobereich und im Beobachter-Fenster. */
@@ -457,6 +492,7 @@ function clearDistanceChart(): void {
 function setFocus(id: string | null): void {
   state.focusId = id;
   persistState();
+  syncViewQuery();
   clearDistanceChart();
   focusNoneButton.textContent = id ? `Fokus lösen: ${findBody(id)?.name ?? id}` : 'Fokus lösen';
   motionEl = null;
