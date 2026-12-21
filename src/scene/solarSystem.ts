@@ -138,14 +138,19 @@ export class SolarSystem {
     return this.visibility.isEnabled(id);
   }
 
-  setBodyVisible(id: string, visible: boolean): void {
-    this.visibility.setEnabled(id, visible);
+  /** Fokus und Beobachter bleiben beim Ausblenden eines Vorfahren eingeschaltet (`keep`). */
+  setBodyVisible(id: string, visible: boolean, keep: ReadonlySet<string> = this.keptIds()): void {
+    this.visibility.setEnabled(id, visible, keep);
     this.applyVisibility();
   }
 
   setKindVisible(kind: BodyKind, visible: boolean): void {
     this.visibility.setKindEnabled(kind, visible);
     this.applyVisibility();
+  }
+
+  private keptIds(): Set<string> {
+    return new Set([this.focusedId, this.observedId].filter((id): id is string => id !== null));
   }
 
   kindCount(kind: BodyKind): { total: number; enabled: number } {

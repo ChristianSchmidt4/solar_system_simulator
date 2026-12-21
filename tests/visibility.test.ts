@@ -26,6 +26,20 @@ describe('BodyVisibility', () => {
     expect(visibility.isEnabled('501')).toBe(true);
   });
 
+  it('lässt Nachkommen in der Ausnahmeliste beim Ausschalten des Vorfahren eingeschaltet', () => {
+    const visibility = new BodyVisibility(BODIES);
+    visibility.setEnabled('599', false, new Set(['503']));
+    expect(visibility.isEnabled('599')).toBe(false);
+    expect(visibility.isEnabled('503')).toBe(true);
+    expect(visibility.isEnabled('501')).toBe(false);
+  });
+
+  it('schaltet einen ausgenommenen Nachkommen trotzdem direkt ab', () => {
+    const visibility = new BodyVisibility(BODIES);
+    visibility.setEnabled('503', false, new Set(['503']));
+    expect(visibility.isEnabled('503')).toBe(false);
+  });
+
   it('wirkt bei Monden nicht auf den Planeten und die Geschwister', () => {
     const visibility = new BodyVisibility(BODIES);
     visibility.setEnabled('301', false);

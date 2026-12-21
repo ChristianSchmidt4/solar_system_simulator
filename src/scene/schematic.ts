@@ -12,6 +12,7 @@ const CONE_EDGE_ALPHA = 0.7;
 const CONE_LENGTH_FACTOR = 2;
 const LINK_COLOR = 0xffd98a;
 const LINK_DASH_FRACTION = 0.02;
+const TRAIL_OPACITY = 0.35;
 
 /** Render-Layer der Schema-Ansicht. Die 3D-Kamera sieht nur Layer 0, das Schema-Fenster nur Layer 1. */
 export const SCHEMATIC_LAYER = 1;
@@ -44,23 +45,28 @@ export class SchematicView {
   private readonly radii = new Map<string, number>();
   private readonly conePositions = new THREE.BufferAttribute(new Float32Array(3 * 2 * (CONE_STEPS + 1)), 3);
   private readonly linkPositions = new THREE.BufferAttribute(new Float32Array(6), 3);
-  private readonly linkMaterial = new THREE.LineDashedMaterial({ color: LINK_COLOR });
+  private readonly linkMaterial = new THREE.LineDashedMaterial({ color: LINK_COLOR, transparent: true });
   private readonly fill: THREE.Mesh;
   private readonly edges: THREE.LineSegments;
   private readonly link: THREE.Line;
+  private readonly baseOpacity = new Map<THREE.Material, number>();
 
   constructor() {
     const circleGeometry = new THREE.CircleGeometry(1, CIRCLE_SEGMENTS);
     circleGeometry.rotateX(-Math.PI / 2);
     for (const def of BODIES) {
-      const mesh = new THREE.Mesh(circleGeometry, new THREE.MeshBasicMaterial({ color: def.color }));
+      const material = new THREE.MeshBasicMaterial({ color: def.color, transparent: true });
+      this.baseOpacity.set(material, 1);
+      const mesh = new THREE.Mesh(circleGeometry, material);
       mesh.userData.bodyId = def.id;
       this.circles.set(def.id, mesh);
       this.radii.set(def.id, def.radiusKm !== undefined ? kmToScene(def.radiusKm) : def.visualRadius);
       this.object.add(mesh);
 
       const trailGeometry = new THREE.BufferGeometry();
-      const trailLine = new THREE.Line(trailGeometry, new THREE.LineBasicMaterial({ color: def.color, transparent: true, opacity: 0.35 }));
+      const trailMaterial = new THREE.LineBasicMaterial({ color: def.color, transparent: true, opacity: TRAIL_OPACITY });
+      this.baseOpacity.set(trailMaterial, TRAIL_OPACITY);
+      const trailLine = new THREE.Line(trailGeometry, trailMaterial);
       trailLine.frustumCulled = false;
       trailLine.visible = false;
       this.trails.set(def.id, trailLine);
@@ -93,22 +99,21 @@ export class SchematicView {
     fillGeometry.setAttribute('position', this.conePositions);
     fillGeometry.setAttribute('color', new THREE.BufferAttribute(fillColors, 4));
     fillGeometry.setIndex(fillIndex);
-    this.fill = new THREE.Mesh(
-      fillGeometry,
-      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-    );
+    const fillMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.baseOpacity.set(fillMaterial, 1);
+    this.fill = new THREE.Mesh(fillGeometry, fillMaterial);
 
     const edgeGeometry = new THREE.BufferGeometry();
     edgeGeometry.setAttribute('position', this.conePositions);
     edgeGeometry.setAttribute('color', new THREE.BufferAttribute(edgeColors, 4));
     edgeGeometry.setIndex(edgeIndex);
-    this.edges = new THREE.LineSegments(
-      edgeGeometry,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
-    );
+    const edgeMaterial = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    this.baseOpacity.set(edgeMaterial, 1);
+    this.edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
 
     const linkGeometry = new THREE.BufferGeometry();
     linkGeometry.setAttribute('position', this.linkPositions);
+    this.baseOpacity.set(this.linkMaterial, 1);
     this.link = new THREE.Line(linkGeometry, this.linkMaterial);
 
     for (const object of [this.fill, this.edges, this.link]) {
@@ -116,6 +121,11 @@ export class SchematicView {
       this.object.add(object);
     }
     this.object.traverse((child) => child.layers.set(SCHEMATIC_LAYER));
+  }
+
+  /** Deckkraft aller Schema-Materialien, 0…1. Die Sichtbarkeit der Gruppe steuert der Aufrufer. */
+  setStrength(strength: number): void {
+    for (const [material, base] of this.baseOpacity) material.opacity = base * strength;
   }
 
   private updateTrail(id: string, points: Float32Array | null): void {

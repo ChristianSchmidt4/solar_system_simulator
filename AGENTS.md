@@ -90,6 +90,13 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   orthografischen Kamera von oben und nur Layer `SCHEMATIC_LAYER` (1), die 3D-Ansicht bleibt unverändert. Sichtkegel,
   Fensterposition und Zoom-Umrechnung stehen in `src/simulation/schematic.ts` (mit Tests). Der Zoom wird nicht gespeichert.
   Die Mitte des Fensters ist der Beobachter (x/z der Gruppe), ohne Beobachter der Ursprung (Baryzentrum).
+  Das Schema zeigt genau die Körper, die im Baum eingeschaltet und simuliert sind (`SolarSystem.isShown`), unabhängig
+  von Vorfahren und Sammel-Schalter.
+- Sichtbarkeit (`BodyVisibility`, `src/simulation/visibility.ts`): Die Checkbox eines Körpers wirkt auf ihn und seine
+  Nachkommen. Beim Ausschalten eines Vorfahren bleiben Nachkommen eingeschaltet, die Fokus oder Beobachter sind (`keep`,
+  gesetzt von `SolarSystem.setBodyVisible` und beim Laden der Adresse). Die Gruppe eines Körpers folgt nur der
+  Anwesenheit, die Gestalt (`shape`) der eigenen Einstellung. Ein Mond bleibt so auch bei ausgeblendetem Planeten
+  anklickbar und zeigt seine Bahnspur, wenn er eingeschaltet ist.
 - Die Zoom-Anzeige oben rechts ist nur im aufgeklappten Panel sichtbar (`body.ui-collapsed`). Im eingeklappten
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt

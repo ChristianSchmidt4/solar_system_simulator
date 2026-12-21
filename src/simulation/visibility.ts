@@ -14,10 +14,14 @@ export class BodyVisibility {
     return !this.disabled.has(id);
   }
 
-  /** Wirkt auf den Körper und alle Nachkommen, etwa die Monde eines Planeten. */
-  setEnabled(id: string, enabled: boolean): void {
+  /**
+   * Wirkt auf den Körper und alle Nachkommen, etwa die Monde eines Planeten.
+   * Nachkommen in `keep` (Fokus, Beobachter) bleiben beim Ausschalten eines Vorfahren eingeschaltet.
+   */
+  setEnabled(id: string, enabled: boolean, keep: ReadonlySet<string> = new Set()): void {
     for (const def of this.byId.values()) {
       if (def.id !== id && !this.ancestors(def.id).includes(id)) continue;
+      if (!enabled && def.id !== id && keep.has(def.id)) continue;
       if (enabled) this.disabled.delete(def.id);
       else this.disabled.add(def.id);
     }

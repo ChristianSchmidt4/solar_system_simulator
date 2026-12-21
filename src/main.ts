@@ -48,6 +48,7 @@ import {
   panelRect,
   sliderFromHalfExtent,
 } from './simulation/schematic';
+import { OverlayFade } from './simulation/fade';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const HORIZONS_PROXY_URL = '/horizons-api';
@@ -152,7 +153,6 @@ controls.maxDistance = 10000;
 const solarSystem = new SolarSystem(scene);
 const eclipticGrid = new EclipticGrid();
 scene.add(eclipticGrid.object);
-eclipticGrid.setVisible(gridToggle.checked);
 const schematic = new SchematicView();
 schematic.object.visible = false;
 scene.add(schematic.object);
@@ -201,12 +201,13 @@ function fitSchematicToPair(): void {
 }
 let rotating = false;
 let panning = false;
-let zooming = false;
-let zoomTimer: number | undefined;
+let wheelPending = false;
 let fovHeld = false;
-let fovRecent = false;
-let fovTimer: number | undefined;
-const GESTURE_HOLD_MS = 500;
+let fovPending = false;
+const gridFade = new OverlayFade();
+const schemaFade = new OverlayFade();
+let gridStrength = 0;
+let schemaStrength = 0;
 
 const state = {
   speed: sliderToSpeed(Number(speedInput.value)),
@@ -286,7 +287,11 @@ function applyView(view: ViewParams): void {
   setToggle(gridToggle, view.grid);
   setToggle(texturesToggle, view.textures);
   setScale(view.scale);
-  for (const def of BODIES) solarSystem.setBodyVisible(def.id, !view.hiddenSlugs.includes(def.slug));
+  const kept = new Set([view.focusSlug, view.observerSlug].flatMap((slug) => {
+    const def = slug === null ? undefined : findBodyBySlug(slug);
+    return def ? [def.id] : [];
+  }));
+  for (const def of BODIES) solarSystem.setBodyVisible(def.id, !view.hiddenSlugs.includes(def.slug), kept);
   syncVisibilityUi();
   const observerId = presentIdOf(view.observerSlug);
   setFocus(shownIdOf(view.focusSlug) ?? shownIdOf(view.observerSlug));
@@ -537,14 +542,15 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDownAt: { x: number; y: number } | null = null;
 
-/** Raster und Schema-Fenster zeigen Bewegung an: beim Drehen, Verschieben und Zoomen (Mausrad). */
-function gestureActive(): boolean {
-  return rotating || panning || zooming || fovHeld || fovRecent;
-}
-
-function syncGridVisibility(): void {
-  eclipticGrid.setVisible(gridToggle.checked || gestureActive());
-  applySchematicMode();
+/** Schaltet zwischen Körperdarstellung und Schema um. Im Schema werden Bahnen, Raster, Texturen und Pfeile nicht gerendert. */
+/** Das Schema-Fenster erscheint mit der Checkbox und während des Drehens mit der linken Maustaste, wie das Raster. */
+function updateOverlays(dtMs: number, gesture: boolean): void {
+  gridStrength = gridFade.update(dtMs, gridToggle.checked, gesture);
+  schemaStrength = schemaFade.update(dtMs, schematicToggle.checked, gesture);
+  schematic.object.visible = schemaStrength > 0;
+  schematic.setStrength(schemaStrength);
+  schematicFrame.hidden = schemaStrength <= 0;
+  schematicFrame.style.opacity = String(schemaStrength);
 }
 
 renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -553,7 +559,6 @@ renderer.domElement.addEventListener('pointerdown', (event) => {
   pointerDownAt = { x: event.clientX, y: event.clientY };
   rotating = event.button === 0;
   panning = event.button === 2;
-  syncGridVisibility();
 });
 
 for (const type of ['pointerup', 'pointercancel']) {
@@ -561,7 +566,6 @@ for (const type of ['pointerup', 'pointercancel']) {
     rotating = false;
     panning = false;
     fovHeld = false;
-    syncGridVisibility();
   });
 }
 
@@ -569,13 +573,7 @@ renderer.domElement.addEventListener(
   'wheel',
   (event) => {
     if (observerLine()) zoomOnObserverLine(event.deltaY);
-    zooming = true;
-    window.clearTimeout(zoomTimer);
-    zoomTimer = window.setTimeout(() => {
-      zooming = false;
-      syncGridVisibility();
-    }, GESTURE_HOLD_MS);
-    syncGridVisibility();
+    wheelPending = true;
   },
   { passive: true },
 );
@@ -889,18 +887,11 @@ function syncFov(): void {
 /** Blickwinkel-Slider: gehalten mit der Maus oder kurz nach jeder Änderung (Tastatur), dann wie Zoomen. */
 fovInput.addEventListener('pointerdown', () => {
   fovHeld = true;
-  syncGridVisibility();
 });
 
 fovInput.addEventListener('input', () => {
   syncFov();
-  fovRecent = true;
-  window.clearTimeout(fovTimer);
-  fovTimer = window.setTimeout(() => {
-    fovRecent = false;
-    syncGridVisibility();
-  }, GESTURE_HOLD_MS);
-  syncGridVisibility();
+  fovPending = true;
 });
 
 fovInput.addEventListener('change', syncViewQuery);
@@ -921,7 +912,7 @@ labelsToggle.addEventListener('change', () => {
 });
 
 gridToggle.addEventListener('change', () => {
-  syncGridVisibility();
+  if (!gridToggle.checked) gridFade.cut();
   syncViewQuery();
 });
 
@@ -957,15 +948,7 @@ function syncSchematicToggle(): void {
   schematicLabel.hidden = !debug;
   schematicToggle.disabled = !debug;
   if (!debug) schematicToggle.checked = false;
-  applySchematicMode();
-}
-
-/** Schaltet zwischen Körperdarstellung und Schema um. Im Schema werden Bahnen, Raster, Texturen und Pfeile nicht gerendert. */
-/** Das Schema-Fenster erscheint mit der Checkbox und während des Drehens mit der linken Maustaste, wie das Raster. */
-function applySchematicMode(): void {
-  const shown = schematicToggle.checked || gestureActive();
-  schematic.object.visible = shown;
-  schematicFrame.hidden = !shown;
+  if (!schematicToggle.checked) schemaFade.cut();
 }
 
 function syncTextures(): void {
@@ -1072,7 +1055,7 @@ function followObserver(): void {
 /** Namen in der 3D-Ansicht; im Schema-Modus zusätzlich Namen im Schema-Fenster. 3D-Namen unter dem Fenster bleiben aus. */
 function updateLabels(): void {
   const visible = labelsToggle.checked;
-  const schema = schematicToggle.checked || gestureActive();
+  const schema = schemaStrength > 0;
   const rect = panelRect(window.innerWidth);
   for (const { label, position } of constellationLabels.values()) {
     tmp.copy(position).project(camera);
@@ -1099,6 +1082,7 @@ function updateLabels(): void {
       const top = rect.top + ((-tmp.y + 1) / 2) * rect.height;
       const onScreen =
         schema && visible && Math.abs(tmp.x) <= 1 && Math.abs(tmp.y) <= 1 && solarSystem.isShown(view.def.id);
+      schematicLabel.style.opacity = String(schemaStrength);
       placeLabel(schematicLabel, onScreen, left, top);
     }
   }
@@ -1172,6 +1156,9 @@ let last = performance.now();
 function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
+  updateOverlays(dt * 1000, rotating || panning || wheelPending || fovHeld || fovPending);
+  wheelPending = false;
+  fovPending = false;
 
   if (runner) {
     const requested = state.paused ? 0 : secondsFromDays(dt * state.speed);
@@ -1216,9 +1203,9 @@ function frame(now: number): void {
     camera.position.distanceTo(controls.target),
     window.innerHeight,
     camera.fov,
+    gridStrength,
   );
-  const schemaShown = schematicToggle.checked || gestureActive();
-  if (schemaShown) {
+  if (schemaStrength > 0) {
     const schemaCenter = state.observerId
       ? solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3())
       : new THREE.Vector3();

@@ -28,20 +28,18 @@ export class EclipticGrid {
     this.object.add(this.plane);
   }
 
-  setVisible(visible: boolean): void {
-    this.object.visible = visible;
-  }
-
-  update(target: THREE.Vector3, distance: number, viewportHeight: number, fovDeg: number): void {
-    if (!this.object.visible) return;
+  update(target: THREE.Vector3, distance: number, viewportHeight: number, fovDeg: number, strength: number): void {
+    this.object.visible = strength > 0;
+    if (strength <= 0) return;
     const active = activeGridLevels(distance, viewportHeight, fovDeg);
     const shown = new Set<number>();
+    (this.plane.material as THREE.MeshBasicMaterial).opacity = PLANE_OPACITY * strength;
 
     for (const { power, opacity } of active) {
       const level = this.level(power);
       const spacing = kmToScene(gridSpacingKm(power));
       level.position.set(snapToGrid(target.x, spacing), 0, snapToGrid(target.z, spacing));
-      (level.material as THREE.LineBasicMaterial).opacity = opacity * levelBaseOpacity(power);
+      (level.material as THREE.LineBasicMaterial).opacity = opacity * levelBaseOpacity(power) * strength;
       level.visible = true;
       shown.add(power);
     }
