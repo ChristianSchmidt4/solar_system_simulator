@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   FORMAT_VERSION,
   STORAGE_KEY,
+  VIEW_STORAGE_KEY,
   parseSavedState,
   readSavedState,
+  readSavedView,
   savedStatesFor,
   writeSavedState,
+  writeSavedView,
 } from '../src/simulation/persistence';
 import type { SavedState } from '../src/simulation/persistence';
 
@@ -85,5 +88,31 @@ describe('Speicher', () => {
       },
     };
     expect(() => writeSavedState(storage, sample())).not.toThrow();
+  });
+});
+
+describe('gespeicherte Ansicht', () => {
+  it('schreibt und liest den Query-Text', () => {
+    const storage = new MemoryStorage();
+    writeSavedView(storage, '?focus=mars&grid=1');
+    expect(readSavedView(storage)).toBe('?focus=mars&grid=1');
+  });
+
+  it('liefert null bei fehlendem, defektem oder fremd versioniertem Eintrag', () => {
+    const storage = new MemoryStorage();
+    expect(readSavedView(storage)).toBeNull();
+    storage.setItem(VIEW_STORAGE_KEY, '{kaputt');
+    expect(readSavedView(storage)).toBeNull();
+    storage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ version: 99, query: '?grid=1' }));
+    expect(readSavedView(storage)).toBeNull();
+  });
+
+  it('bricht beim Schreiben nicht ab, wenn der Speicher abgelehnt wird', () => {
+    const storage = {
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    expect(() => writeSavedView(storage, '?grid=1')).not.toThrow();
   });
 });

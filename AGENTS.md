@@ -62,7 +62,18 @@ npm run snapshot     # Anfangszustände von Horizons nach public/data/snapshot.j
 npm run test:live    # Engine-Tests gegen die echte Horizons-API
 ```
 
-Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
+Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein. Das gilt sowohl ohne als auch mit
+Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/solar_system_simulator/ npm test`.
+
+## Basispfad
+
+- Der Basispfad kommt ausschließlich aus `APP_BASE` (`src/simulation/basePath.ts`, Standard `/`). Vite (`base`),
+  Vitest (`base`) und die App (`import.meta.env.BASE_URL`) lesen denselben Wert. `--base` an der CLI wird nicht
+  verwendet, weil Vitest es nicht kennt.
+- Keine festen Pfade mit führendem `/` in `src/`, `tests/` oder Konfigurationen. Stattdessen `import.meta.env.BASE_URL`
+  bzw. `horizonsProxyPath(base)` verwenden.
+- Der Horizons-Proxy-Schlüssel in `vite.config.ts` enthält den Basispfad, da der Proxy vor Vites Basispfad-Middleware
+  greift.
 
 ## Tests
 
@@ -101,7 +112,7 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt
   richtet sich nach dem kürzesten Umlauf (Phobos, ca. 7,6 h), daher ist die Simulation langsamer als Kepler-Bahnen.
-- Der Horizons-Abruf zur Laufzeit läuft nur im Dev-Server über den Vite-Proxy `/horizons-api`
+- Der Horizons-Abruf zur Laufzeit läuft nur im Dev-Server über den Vite-Proxy `<Basispfad>/horizons-api`
   (Horizons sendet keine CORS-Header). Im statischen Build schlägt er ohne eigenen Proxy fehl.
   Der Proxy nutzt einen `https.Agent` mit `keepAlive` und `maxSockets` = 2 × Anzahl Katalogkörper
   (`vite.config.ts`, wächst mit dem Katalog). Ein eigener Proxy sollte mindestens so viele Verbindungen erlauben.

@@ -29,7 +29,14 @@ import { loadSnapshot } from './simulation/snapshot';
 import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
 import { DEFAULT_VIEW, mergeViewQuery, readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import type { ViewParams } from './simulation/viewQuery';
-import { FORMAT_VERSION, readSavedState, savedStatesFor, writeSavedState } from './simulation/persistence';
+import {
+  FORMAT_VERSION,
+  readSavedState,
+  readSavedView,
+  savedStatesFor,
+  writeSavedState,
+  writeSavedView,
+} from './simulation/persistence';
 import type { SavedBody } from './simulation/persistence';
 import { constellationLabelPosition, createConstellationLines, createStarfield } from './scene/starfield';
 import type { ConstellationRecord, StarRecord } from './simulation/sky';
@@ -49,9 +56,10 @@ import {
   sliderFromHalfExtent,
 } from './simulation/schematic';
 import { OverlayFade } from './simulation/fade';
+import { horizonsProxyPath } from './simulation/basePath';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
-const HORIZONS_PROXY_URL = '/horizons-api';
+const HORIZONS_PROXY_URL = horizonsProxyPath(import.meta.env.BASE_URL);
 const SYNC_INTERVAL_MS = 5000;
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 120, 180];
 const launchSearch = window.location.search;
@@ -307,11 +315,16 @@ function applyView(view: ViewParams): void {
   syncViewQuery();
 }
 
-/** Spiegelt die Ansicht als Parameter in die Adresszeile, ohne die Seite neu zu laden. Vor dem Start ohne Wirkung. */
+/**
+ * Spiegelt die Ansicht als Parameter in die Adresszeile, ohne die Seite neu zu laden, und hält sie im Speicher
+ * vor, damit ein Start ohne Parameter (z. B. als PWA) dieselbe Ansicht zeigt. Vor dem Start ohne Wirkung.
+ */
 function syncViewQuery(): void {
   if (!runner) return;
+  const view = currentView();
+  writeSavedView(window.localStorage, writeViewQuery('', view));
   const url = new URL(window.location.href);
-  url.search = writeViewQuery(url.search, currentView());
+  url.search = writeViewQuery(url.search, view);
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
 }
 
@@ -353,7 +366,10 @@ async function startFromSnapshot(): Promise<void> {
       next.initializeFromStates(initial.epoch, initial.states);
     }
     startWith(next);
-    applyView(mergeViewQuery(DEFAULT_VIEW, readViewQuery(launchSearch, new Set(BODIES.map((def) => def.slug)))));
+    const slugs = new Set(BODIES.map((def) => def.slug));
+    const stored = readViewQuery(readSavedView(window.localStorage) ?? '', slugs);
+    const launch = readViewQuery(launchSearch, slugs);
+    applyView(mergeViewQuery(mergeViewQuery(DEFAULT_VIEW, stored), launch));
     setStatus('');
   } catch (error) {
     setStatus(`Snapshot konnte nicht geladen werden: ${(error as Error).message}`, true);

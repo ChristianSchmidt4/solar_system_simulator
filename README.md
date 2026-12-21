@@ -43,6 +43,19 @@ npm run dev
 
 Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) öffnen.
 
+### Basispfad (Unterverzeichnis)
+
+Die App läuft standardmäßig unter `/`. Liegt sie unter einem Unterpfad (z. B. GitHub Pages unter
+`/solar_system_simulator/`), setzt man den Basispfad über die Umgebungsvariable `APP_BASE`:
+
+```bash
+APP_BASE=/solar_system_simulator/ npm run build
+APP_BASE=/solar_system_simulator/ npm test
+```
+
+Der Wert gilt für Dev-Server, Build, Tests und den Horizons-Proxy gleichermaßen. Ohne `APP_BASE` gilt `/`.
+Die Tests prüfen den Unterpfad, daher sollten sie vor einer Veröffentlichung auch mit `APP_BASE` laufen.
+
 ## Skripte
 
 | Befehl            | Zweck                                          |
@@ -51,7 +64,7 @@ Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) 
 | `npm run build`   | Typprüfung und Produktionsbuild nach `dist/`   |
 | `npm run preview` | Produktionsbuild lokal ansehen                 |
 | `npm run typecheck` | Nur TypeScript-Typprüfung                    |
-| `npm test`        | Unit-Tests einmal ausführen                    |
+| `npm test`        | Unit-Tests einmal ausführen (auch mit `APP_BASE`) |
 | `npm run test:live` | Engine-Tests gegen die echte Horizons-API    |
 | `npm run snapshot` | Anfangszustände neu von Horizons laden (`-- 2026-06-01` für ein Datum) |
 | `npm run build:engine` | Engine nach `engine/dist/` übersetzen     |
@@ -134,7 +147,7 @@ tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/
 - Der Snapshot gilt für das Datum seiner Erzeugung. Ein Datum davor oder weit danach lädst du über den
   Horizons-Button oder mit `npm run snapshot`.
 - Der Horizons-Abruf zur Laufzeit funktioniert nur im Dev-Server (`npm run dev`), weil Horizons keine
-  CORS-Header sendet und Vite die Anfrage über `/horizons-api` weiterleitet. Der Proxy erlaubt doppelt so viele
+  CORS-Header sendet und Vite die Anfrage über `<Basispfad>/horizons-api` weiterleitet. Der Proxy erlaubt doppelt so viele
   Verbindungen wie es Körper gibt. Die Abfrage (Körper, Zeitpunkt in TDB und UTC, Ergebnisse je Körper) steht
   in der Browser-Konsole.
 - Die Rotation der Körper ist für J2000.0 festgelegt (Polrichtung fest, ohne Präzession). Der Nullmeridian folgt

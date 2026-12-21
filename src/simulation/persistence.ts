@@ -69,6 +69,29 @@ export function readSavedState(storage: Pick<Storage, 'getItem'>): SavedState | 
   }
 }
 
+export const VIEW_STORAGE_KEY = 'sonnensystem-simulator:ansicht';
+export const VIEW_FORMAT_VERSION = 1;
+
+/** Gespeicherte Ansicht als Query-Text, so wie sie in der Adresse steht. Prüfung erfolgt beim Lesen der Query. */
+export function readSavedView(storage: Pick<Storage, 'getItem'>): string | null {
+  try {
+    const raw = storage.getItem(VIEW_STORAGE_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as Partial<Record<'version' | 'query', unknown>> | null;
+    return parsed?.version === VIEW_FORMAT_VERSION && typeof parsed.query === 'string' ? parsed.query : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSavedView(storage: Pick<Storage, 'setItem'>, query: string): void {
+  try {
+    storage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ version: VIEW_FORMAT_VERSION, query }));
+  } catch {
+    // Kein Speicherplatz oder gesperrter Speicher: die Ansicht wird bei der nächsten Änderung erneut geschrieben.
+  }
+}
+
 /** Schreibt den Zustand. Ist der Speicher gesperrt oder voll, bleibt die Anwendung ohne Persistenz lauffähig. */
 export function writeSavedState(storage: Pick<Storage, 'setItem'>, state: SavedState): void {
   try {
