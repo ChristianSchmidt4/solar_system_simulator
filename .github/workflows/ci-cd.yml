@@ -7,6 +7,10 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ['/', '/solar_system_simulator/']
 
     steps:
     - uses: actions/checkout@v4
@@ -22,9 +26,18 @@ jobs:
 
     - name: Typecheck
       run: npm run typecheck
+      env:
+        APP_BASE: ${{ matrix.base }}
 
     - name: Run tests
       run: npm test
+      env:
+        APP_BASE: ${{ matrix.base }}
+
+    - name: Run engine tests
+      run: npm run test:engine
+      env:
+        APP_BASE: ${{ matrix.base }}
 
   build:
     runs-on: ubuntu-latest
@@ -43,7 +56,9 @@ jobs:
       run: npm ci
 
     - name: Build project
-      run: npm run build -- --base=/solar_system_simulator/
+      run: npm run build
+      env:
+        APP_BASE: /solar_system_simulator/
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4

@@ -179,7 +179,10 @@ Im Browser sendet Horizons keine CORS-Header. Die App leitet Anfragen im Dev-Ser
 npm test                 # Engine- und App-Tests ohne Netzwerk
 npm run test:live        # Tests gegen die echte Horizons-API
 npm run build:engine     # nach engine/dist/ übersetzen
+APP_BASE=/solar_system_simulator/ npm test   # wie CI: Tests unter einem Unterpfad
 ```
+
+`APP_BASE` betrifft nur die App und ihre Tests. Die Engine kennt keinen Basispfad.
 
 Die Tests liegen in `engine/tests/`, gegliedert wie `engine/src/`. Die Fixtures unter
 `engine/tests/fixtures/` sind aufgezeichnete Horizons-Antworten für J2000.

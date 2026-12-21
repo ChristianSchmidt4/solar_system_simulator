@@ -12,7 +12,7 @@ describe('SURFACE_TEXTURES', () => {
 
   it('nutzt https-URLs, data-URLs oder lokale Pfade', () => {
     for (const [id, texture] of Object.entries(SURFACE_TEXTURES)) {
-      const isLocal = texture.url.startsWith('/');
+      const isLocal = texture.url.startsWith(import.meta.env.BASE_URL);
       expect(isLocal || ['https:', 'data:'].includes(new URL(texture.url).protocol), id).toBe(true);
       expect(texture.source.length, id).toBeGreaterThan(10);
     }
