@@ -94,6 +94,10 @@ body.ui-collapsed #info {
   gap: 8px;
 }
 
+#ui label.check[hidden] {
+  display: none;
+}
+
 #ui input[type='range'] {
   display: block;
   width: 100%;
@@ -287,6 +291,31 @@ body.ui-collapsed #info {
   font-size: 11px;
   opacity: 0.6;
   line-height: 1.4;
+}
+
+#schematic-frame {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  width: 260px;
+  height: 260px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(120, 140, 200, 0.5);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+#schematic-frame[hidden] {
+  display: none;
+}
+
+#schematic-zoom {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+  margin: 0;
+  pointer-events: auto;
 }
 
 #top-right {

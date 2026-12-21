@@ -11,15 +11,16 @@ N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physi
 - Start aus einem mitgelieferten Snapshot (`public/data/snapshot.json`), ohne Netzwerkzugriff
 - Optional: Anfangszustände für ein beliebiges Datum zur Laufzeit von JPL Horizons laden (nur im Dev-Server)
 - Zeitraffer von 0,01 bis 1000 Tagen pro Sekunde (bei hoher Last begrenzt), Pause per Button oder Leertaste
-- Aufklappbare Körperliste (Planeten mit ihren Monden) zum Fokussieren, alternativ per Mausklick
+- Aufklappbare Körperliste (Planeten mit ihren Monden) zum Fokussieren, alternativ per Mausklick. Der fokussierte Körper zeigt keine Bahnspur.
   (mit Strg+Klick wird der Körper zum Beobachter: die Kamera fliegt mit ihm mit; der Körper bleibt sichtbar, nur seine Bahnspur entfällt, Monde bleiben sichtbar. Im Infobereich lässt sich der Beobachter über „Als Beobachter setzen“ bzw. „Beobachter lösen“ umschalten. Das 👁 in der Körperliste markiert ihn.)
 - Für den fokussierten Körper: Infotext sowie live Entfernung und Geschwindigkeit relativ zum Eltern-Körper
 - Checkbox „Debug-Modus“: blendet im Infotext die Position des fokussierten Körpers (Ekliptik, Ursprung Baryzentrum) sowie seine Entfernung zum Beobachter ein (ist ein Körper als Beobachter gesetzt, steht dort „Entfernung zu <Name>“); Position und Entfernung sind adaptiv formatiert: ab 1000 km mit Zehnerpotenz in 3er-Schritten (z. B. `· 10⁶ km`), die Koordinaten teilen sich eine Einheit. Darunter zeigt ein kleines Liniendiagramm die Entfernung zum Beobachter über die Zeit, ohne Zeitbegrenzung (Datum auf der Zeitachse). Beim Überfahren mit der Maus zeigt ein Tooltip Entfernung und Zeitpunkt (UTC) des nächsten Messpunkts. Es wird beim Wechsel des Fokus geleert; Strg+Klick löscht es nicht. Außerdem zeigt jeder sichtbare Körper im Debug-Modus einen 3D-Pfeil (Zylinder und Kegel) in seiner Farbe mit 25 % Deckkraft. Er zeigt in Richtung der Geschwindigkeit relativ zum Eltern-Körper, seine Länge wächst mit dem Betrag. Ebenfalls nur im Debug-Modus zeigt jeder Körper mit bekannter Rotation seine Rotationsachse (Linie durch den Körper, Richtung des Nordpols) und eine Gitterkugel in seiner Farbe mit 25 % Deckkraft. Die Kugel hat etwas mehr Radius als der Körper und dreht sich mit der Rotationsperiode um die Achse; bei rückläufiger Rotation läuft sie rückwärts. Ihr dicker Längenkreis ist der Nullmeridian und liegt wie die Oberflächenkarte beim Meridianwinkel W = W₀ + Eigenrotation (bei der Erde ist das Greenwich).
+- Checkbox „Schema-Ansicht anzeigen“ (nur sichtbar, wenn der Debug-Modus an ist; ist der Debug-Modus aus, ist sie aus): Oben mittig erscheint ein 260 × 260 px großes Fenster mit der Ekliptik von oben. Es zeigt die Körper als maßstäbliche Kreise (mit Mindestgröße in Pixeln, damit kleine Monde sichtbar bleiben), ihre Bahnspuren in der Körperfarbe, den Sichtkegel der Kamera als zwei Strahlen mit Füllung, deren Deckkraft zur Ferne hin abnimmt, und eine gestrichelte Linie zwischen Fokus und Beobachter (nur wenn beide gesetzt und verschieden sind). Die 3D-Ansicht bleibt daneben unverändert. Der Schieber oben im Fenster zoomt das Schema logarithmisch zwischen 20 und 200 AU Breite. Monde erscheinen im Schema immer, unabhängig von „Monde anzeigen“. Namen im Schema richten sich nach „Namen anzeigen“, wie in der 3D-Ansicht.
 - Jeder Planet, Zwergplanet und Mond lässt sich in der Liste einzeln ausblenden; beim Ausblenden eines Planeten werden auch seine Monde ausgeblendet. Der Sammel-Schalter für Monde wirkt auf alle Monde. Ausgeblendete Körper werden weiter berechnet.
-- Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Die Zoomgrenzen (Mindest- und Höchstabstand zum Fokus) gelten weiterhin und korrigieren die Position beim nächsten Frame. Der Blickwinkel (Sichtfeld, 5°–75°, Standard 50°) lässt sich im Panel über den Slider „Blickwinkel“ einstellen und wird wie die übrigen Einstellungen gespeichert. Als Mindestabstand gilt bei gesetztem Beobachter dessen Radius, sodass die Kamera nicht in ihn hineinzoomen kann.
+- Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Die Zoomgrenzen (Mindest- und Höchstabstand zum Fokus) gelten weiterhin und korrigieren die Position beim nächsten Frame. Der Blickwinkel (Sichtfeld, 5°–75°, Standard 50°) lässt sich im Panel über den Slider „Blickwinkel“ einstellen und wird wie die übrigen Einstellungen gespeichert. Als Mindestabstand gilt bei gesetztem Beobachter dessen Radius, sodass die Kamera nicht in ihn hineinzoomen kann. Sind Beobachter und Fokus gesetzt, liegt die Kamera auf der Linie Beobachter → Fokus und schaut auf den Fokus; Drehen und Verschieben sind dann aus, Zoom fährt entlang der Linie (auch hinter den Beobachter, aber nicht hinter den Fokus). Beim Setzen des Beobachters liegt sie Beobachter-Radius + 1 Szenen-Einheit vom Beobachter entfernt.
 - Ein-/ausblendbare Bahnspuren und Namensschilder
 - Saturnringe
-- Der Zustand bleibt über Neuladen erhalten (Browser-Speicher `localStorage`): Simulationszeitpunkt, Positionen und Geschwindigkeiten aller Körper, Zeitraffer, Pause, Anzeige-Checkboxen, ausgeblendete Körper, Fokus, Beobachter und Kamera. Gespeichert wird bei jedem Zustandswechsel und alle 5 Sekunden. Bahnspuren und Entfernungsdiagramm werden nicht gespeichert.
+- Der Zustand bleibt über Neuladen erhalten (Browser-Speicher `localStorage`): Simulationszeitpunkt, Positionen und Geschwindigkeiten aller Körper, Zeitraffer, Pause, Anzeige-Checkboxen (einschließlich Schema-Ansicht), ausgeblendete Körper, Fokus, Beobachter und Kamera. Gespeichert wird bei jedem Zustandswechsel und alle 5 Sekunden. Bahnspuren, Entfernungsdiagramm und der Zoom des Schema-Fensters werden nicht gespeichert.
   - Der Eintrag liegt pro Browser und Adresse (Protokoll, Host, Port). Ein anderer Browser oder ein Inkognito-Fenster sieht ihn nicht.
   - Beim Start wird der gespeicherte Stand nur übernommen, wenn er vollständig und gültig ist. Sonst wird der Snapshot geladen.
   - Ein Abruf von JPL Horizons ersetzt den gespeicherten Zeitpunkt und die Zustände beim nächsten Speichern.
@@ -67,9 +68,9 @@ Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) 
 | Mausrad                | Zoomen                          |
 | Rechte Maustaste ziehen| Verschieben                     |
 | Klick auf Körper       | Körper fokussieren              |
-| Strg + Klick auf Körper | Körper als Beobachter setzen (Kamera fliegt mit, Körper wird ausgeblendet) |
+| Strg + Klick auf Körper | Körper als Beobachter setzen (Kamera fliegt mit, Körper bleibt sichtbar) |
 | Klick in der Körperliste | Körper fokussieren (▸ klappt Monde auf) |
-| Strg + Klick in der Körperliste | Körper als Beobachter setzen (Kamera fliegt mit, Körper wird ausgeblendet) |
+| Strg + Klick in der Körperliste | Körper als Beobachter setzen (Kamera fliegt mit, Körper bleibt sichtbar) |
 | Leertaste              | Pause umschalten                |
 | Tab / Umschalt+Tab     | Zwischen Schaltern, Checkboxen und Reglern wechseln |
 | Leertaste / Enter      | Fokussierten Schalter oder Checkbox betätigen |
@@ -80,6 +81,7 @@ Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) 
 | AltGr+G                | Originalgröße umschalten        |
 | AltGr+R                | Oberflächentexturen umschalten  |
 | AltGr+D                | Debug-Modus umschalten          |
+| AltGr+S                | Schema-Ansicht umschalten (nur mit Debug-Modus) |
 | AltGr+P                | Pause umschalten                |
 | AltGr+Z                | Zurücksetzen                    |
 | AltGr+F                | Fokus lösen                     |
@@ -102,12 +104,15 @@ src/
     bodies.ts           Darstellungsdaten, Körperart (Stern, Planet, Zwergplanet, Mond); Name, Radius, Eltern-Körper stammen aus dem Engine-Katalog
     runner.ts           Zeitschritt-Wahl und Schrittbudget pro Frame
     layout.ts           Maßstab und Darstellungsversatz der Monde
+    observerLine.ts     Kameraposition auf der Linie Beobachter → Fokus
     trail.ts            Ringpuffer für Bahnspuren
     snapshot.ts         Laden und Prüfen des Snapshots
     time.ts             Datumsformat aus der Engine-Epoche
     persistence.ts      Speichern und Wiederherstellen des Zustands im Browser
+    schematic.ts        Geometrie der Schema-Ansicht: Sichtkegel, Fensterposition, Zoom-Umrechnung
   scene/                three.js-Darstellung
     solarSystem.ts      Aufbau der Szene, Bahnspuren, Ringe, Positionsupdate
+    schematic.ts        Schema-Fenster: Kreise, Bahnen, Sichtkegel und Verbindungslinie in der Ekliptik
     starfield.ts        Sternenhimmel
 tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/tests/)
 ```
@@ -146,7 +151,7 @@ Die Checkbox „Oberflächentexturen anzeigen“ schaltet alle Karten und Ringte
 Der Sternenhimmel wird dabei zwischen einer Sternkarte (Kugel mit `galaxy_starfield.png` aus `threex.planets`) und
 den simulierten Punktsternen umgeschaltet. Die Sternkarte ist im Äquatorsystem J2000.0 ausgerichtet: oben liegt der
 Himmelsnordpol, die Bildmitte der Frühlingspunkt (Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
-Der Schalter wird gespeichert (Format-Version 2, ältere Stände werden verworfen).
+Der Schalter wird gespeichert; ältere Stände werden verworfen (Format-Version 3).
 
 Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (NASA Blue Marble 2002, Public Domain, 8192×4096,
 Nullmeridian in der Bildmitte). Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von

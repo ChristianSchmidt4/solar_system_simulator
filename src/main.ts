@@ -7,6 +7,7 @@ import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
 import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import { displayOffset, sceneToKm } from './simulation/layout';
+import { OBSERVER_CLEARANCE, cameraOnObserverLine, initialFocusDistance } from './simulation/observerLine';
 import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
 import { SimulationRunner } from './simulation/runner';
@@ -18,6 +19,15 @@ import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
 import { SolarSystem } from './scene/solarSystem';
 import { EclipticGrid } from './scene/eclipticGrid';
+import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
+import {
+  PANEL_SIZE_PX,
+  SCHEMATIC_HALF_EXTENT,
+  halfExtentFromSlider,
+  isInPanel,
+  panelRect,
+  sliderFromHalfExtent,
+} from './simulation/schematic';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const HORIZONS_PROXY_URL = '/horizons-api';
@@ -49,6 +59,8 @@ const labelsToggle = getEl<HTMLInputElement>('show-labels');
 const gridToggle = getEl<HTMLInputElement>('show-grid');
 const texturesToggle = getEl<HTMLInputElement>('show-textures');
 const debugToggle = getEl<HTMLInputElement>('show-debug');
+const schematicLabel = getEl<HTMLLabelElement>('schematic-label');
+const schematicToggle = getEl<HTMLInputElement>('show-schematic');
 let distanceChart: HTMLCanvasElement | null = null;
 const distanceHistory = new DistanceHistory();
 const pauseButton = getEl<HTMLButtonElement>('pause');
@@ -95,7 +107,49 @@ const solarSystem = new SolarSystem(scene);
 const eclipticGrid = new EclipticGrid();
 scene.add(eclipticGrid.object);
 eclipticGrid.setVisible(gridToggle.checked);
+const schematic = new SchematicView();
+schematic.object.visible = false;
+scene.add(schematic.object);
+const schematicFrame = getEl<HTMLDivElement>('schematic-frame');
+const schematicCamera = new THREE.OrthographicCamera(
+  -SCHEMATIC_HALF_EXTENT,
+  SCHEMATIC_HALF_EXTENT,
+  SCHEMATIC_HALF_EXTENT,
+  -SCHEMATIC_HALF_EXTENT,
+  1,
+  100000,
+);
+schematicCamera.layers.set(SCHEMATIC_LAYER);
+schematicCamera.position.set(0, 50000, 0);
+schematicCamera.up.set(0, 0, -1);
+schematicCamera.lookAt(0, 0, 0);
+const schematicRaycaster = new THREE.Raycaster();
+schematicRaycaster.layers.set(SCHEMATIC_LAYER);
+const schematicZoomInput = getEl<HTMLInputElement>('schematic-zoom');
+let schematicHalfExtent = SCHEMATIC_HALF_EXTENT;
+setSchematicZoom(SCHEMATIC_HALF_EXTENT);
+schematicZoomInput.value = String(sliderFromHalfExtent(SCHEMATIC_HALF_EXTENT));
+schematicZoomInput.addEventListener('input', () => {
+  setSchematicZoom(halfExtentFromSlider(Number(schematicZoomInput.value)));
+});
+
+/** Zoom der Schema-Ansicht: `halfExtent` ist die halbe Kantenlänge des Ausschnitts in Szenen-Einheiten. */
+function setSchematicZoom(halfExtent: number): void {
+  schematicHalfExtent = halfExtent;
+  schematicCamera.left = -halfExtent;
+  schematicCamera.right = halfExtent;
+  schematicCamera.top = halfExtent;
+  schematicCamera.bottom = -halfExtent;
+  schematicCamera.updateProjectionMatrix();
+}
 let rotating = false;
+let panning = false;
+let zooming = false;
+let zoomTimer: number | undefined;
+let fovHeld = false;
+let fovRecent = false;
+let fovTimer: number | undefined;
+const GESTURE_HOLD_MS = 500;
 
 const state = {
   speed: sliderToSpeed(Number(speedInput.value)),
@@ -147,6 +201,7 @@ function persistState(): void {
       textures: texturesToggle.checked,
       debug: debugToggle.checked,
       realSize: realSizeToggle.checked,
+      schematic: schematicToggle.checked,
     },
     hiddenBodyIds: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.id),
     focusId: state.focusId,
@@ -177,6 +232,8 @@ function applySavedState(saved: SavedState): void {
   controls.target.set(...saved.cameraTarget);
   controls.update();
   setToggle(debugToggle, saved.display.debug);
+  schematicToggle.checked = saved.display.schematic ?? false;
+  syncSchematicToggle();
   persistState();
 }
 
@@ -399,35 +456,63 @@ function revealInTree(id: string): void {
 }
 
 const labels = new Map<string, HTMLDivElement>();
+const schematicLabels = new Map<string, HTMLDivElement>();
 for (const def of BODIES) {
   const label = document.createElement('div');
   label.className = 'label';
   label.textContent = def.name;
   appEl.appendChild(label);
   labels.set(def.id, label);
+  const schematicLabel = label.cloneNode(true) as HTMLDivElement;
+  appEl.appendChild(schematicLabel);
+  schematicLabels.set(def.id, schematicLabel);
 }
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDownAt: { x: number; y: number } | null = null;
 
-/** Das Ekliptik-Raster zeigt die Drehung an: Es ist sichtbar, solange die linke Maustaste zum Drehen gehalten wird. */
-function syncGridVisibility(): void {
-  eclipticGrid.setVisible(gridToggle.checked || rotating);
+/** Raster und Schema-Fenster zeigen Bewegung an: beim Drehen, Verschieben und Zoomen (Mausrad). */
+function gestureActive(): boolean {
+  return rotating || panning || zooming || fovHeld || fovRecent;
 }
+
+function syncGridVisibility(): void {
+  eclipticGrid.setVisible(gridToggle.checked || gestureActive());
+  applySchematicMode();
+}
+
+renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
 
 renderer.domElement.addEventListener('pointerdown', (event) => {
   pointerDownAt = { x: event.clientX, y: event.clientY };
   rotating = event.button === 0;
+  panning = event.button === 2;
   syncGridVisibility();
 });
 
 for (const type of ['pointerup', 'pointercancel']) {
   window.addEventListener(type, () => {
     rotating = false;
+    panning = false;
+    fovHeld = false;
     syncGridVisibility();
   });
 }
+
+renderer.domElement.addEventListener(
+  'wheel',
+  () => {
+    zooming = true;
+    window.clearTimeout(zoomTimer);
+    zoomTimer = window.setTimeout(() => {
+      zooming = false;
+      syncGridVisibility();
+    }, GESTURE_HOLD_MS);
+    syncGridVisibility();
+  },
+  { passive: true },
+);
 
 renderer.domElement.addEventListener('pointerup', (event) => {
   if (!pointerDownAt) return;
@@ -435,10 +520,19 @@ renderer.domElement.addEventListener('pointerup', (event) => {
   pointerDownAt = null;
   if (moved > 5) return;
 
-  pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(solarSystem.pickables, false)[0];
+  const rect = panelRect(window.innerWidth);
+  let hit: THREE.Intersection | undefined;
+  if (schematicToggle.checked && isInPanel(event.clientX, event.clientY, rect)) {
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    schematicRaycaster.setFromCamera(pointer, schematicCamera);
+    hit = schematicRaycaster.intersectObjects(schematic.pickables, false)[0];
+  } else {
+    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    hit = raycaster.intersectObjects(solarSystem.pickables, false)[0];
+  }
   if (hit) {
     const id = hit.object.userData.bodyId as string;
     if (event.ctrlKey) startObserving(id);
@@ -452,23 +546,59 @@ function renderedRadius(id: string): number {
   return view.def.visualRadius * view.shape.scale.x;
 }
 
-/** Der Beobachter steht auf dem Körper; die Kamera rückt um seinen Radius auf der Sichtlinie vor und fliegt mit ihm mit. */
+interface ObserverLine {
+  readonly observer: THREE.Vector3;
+  readonly focus: THREE.Vector3;
+  readonly focusId: string;
+}
+
+/** Linie Beobachter → Fokus, sobald beide gesetzt und verschieden sind. Sonst folgt die Kamera dem Beobachter. */
+function observerLine(): ObserverLine | null {
+  if (!state.observerId || !state.focusId || state.observerId === state.focusId) return null;
+  return {
+    observer: solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3()),
+    focus: solarSystem.get(state.focusId).group.getWorldPosition(new THREE.Vector3()),
+    focusId: state.focusId,
+  };
+}
+
+/** Anfangsposition: Beobachter + Radius + 1 auf der Linie zum Fokus; ohne Linie in der bisherigen Blickrichtung. */
+function placeCameraAtObserver(): void {
+  if (!state.observerId) return;
+  const observer = solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3());
+  const radius = renderedRadius(state.observerId);
+  const line = observerLine();
+  if (line) {
+    const eye = cameraOnObserverLine(line.observer, line.focus, initialFocusDistance(line.observer, line.focus, radius));
+    if (eye) camera.position.set(eye.x, eye.y, eye.z);
+    controls.target.copy(line.focus);
+  } else {
+    const view = camera.position.clone().sub(observer);
+    if (view.lengthSq() === 0) view.set(0, 1, 0);
+    camera.position.copy(observer).addScaledVector(view.normalize(), radius + OBSERVER_CLEARANCE);
+    controls.target.copy(observer);
+  }
+  controls.update();
+}
+
+/** Der Beobachter steht auf dem Körper; die Kamera liegt auf der Linie Fokus → Beobachter, knapp außerhalb seiner Kugel. */
 function startObserving(id: string): void {
   if (state.focusId !== id) setFocus(id);
   setObserver(id);
-  const body = new THREE.Vector3();
-  solarSystem.get(id).group.getWorldPosition(body);
-  const sight = body.clone().sub(camera.position);
-  const distance = sight.length();
-  controls.target.copy(body);
-  if (distance > 0) camera.position.addScaledVector(sight, renderedRadius(id) / distance);
-  controls.update();
+  placeCameraAtObserver();
+}
+
+/** Richtung und Position der Kamera auf der Blicklinie; Zoom fährt nur entlang der Linie, nicht hinter den Fokus. */
+function constrainToObserverLine(line: ObserverLine): void {
+  const toObserver = line.observer.clone().sub(line.focus).normalize();
+  const along = camera.position.clone().sub(line.focus).dot(toObserver);
+  const eye = cameraOnObserverLine(line.observer, line.focus, Math.max(along, controls.minDistance));
+  if (eye) camera.position.set(eye.x, eye.y, eye.z);
 }
 
 function setObserver(id: string | null): void {
   state.observerId = id;
   lastObserverPosition = null;
-  controls.minDistance = id ? renderedRadius(id) : DEFAULT_MIN_DISTANCE;
   solarSystem.setObserved(id);
   syncObserverUi();
   persistState();
@@ -507,6 +637,8 @@ function clearDistanceChart(): void {
 
 function setFocus(id: string | null): void {
   state.focusId = id;
+  solarSystem.setFocused(id);
+  if (state.observerId && id && id !== state.observerId) placeCameraAtObserver();
   persistState();
   syncViewQuery();
   clearDistanceChart();
@@ -647,7 +779,23 @@ function syncFov(): void {
   fovLabel.textContent = `${fovInput.value}°`;
 }
 
-fovInput.addEventListener('input', syncFov);
+/** Blickwinkel-Slider: gehalten mit der Maus oder kurz nach jeder Änderung (Tastatur), dann wie Zoomen. */
+fovInput.addEventListener('pointerdown', () => {
+  fovHeld = true;
+  syncGridVisibility();
+});
+
+fovInput.addEventListener('input', () => {
+  syncFov();
+  fovRecent = true;
+  window.clearTimeout(fovTimer);
+  fovTimer = window.setTimeout(() => {
+    fovRecent = false;
+    syncGridVisibility();
+  }, GESTURE_HOLD_MS);
+  syncGridVisibility();
+});
+
 fovInput.addEventListener('change', persistState);
 
 orbitsToggle.addEventListener('change', () => {
@@ -663,9 +811,8 @@ gridToggle.addEventListener('change', () => {
 });
 
 texturesToggle.addEventListener('change', () => {
-  solarSystem.setTexturesVisible(texturesToggle.checked);
-  sky.visible = texturesToggle.checked;
-  starfield.visible = !texturesToggle.checked;
+  syncTextures();
+  syncBackdrop();
   persistState();
 });
 
@@ -686,6 +833,38 @@ debugToggle.addEventListener('change', () => {
   solarSystem.setRotationsVisible(debugToggle.checked);
   updateArrows();
   updateDebug();
+  syncSchematicToggle();
+  persistState();
+});
+
+/** Die Schema-Ansicht gibt es nur im Debug-Modus; ohne ihn ist sie aus und ihre Checkbox ausgeblendet. */
+function syncSchematicToggle(): void {
+  const debug = debugToggle.checked;
+  schematicLabel.hidden = !debug;
+  schematicToggle.disabled = !debug;
+  if (!debug) schematicToggle.checked = false;
+  applySchematicMode();
+}
+
+/** Schaltet zwischen Körperdarstellung und Schema um. Im Schema werden Bahnen, Raster, Texturen und Pfeile nicht gerendert. */
+/** Das Schema-Fenster erscheint mit der Checkbox und während des Drehens mit der linken Maustaste, wie das Raster. */
+function applySchematicMode(): void {
+  const shown = schematicToggle.checked || gestureActive();
+  schematic.object.visible = shown;
+  schematicFrame.hidden = !shown;
+}
+
+function syncTextures(): void {
+  solarSystem.setTexturesVisible(texturesToggle.checked);
+}
+
+function syncBackdrop(): void {
+  sky.visible = texturesToggle.checked;
+  starfield.visible = !texturesToggle.checked;
+}
+
+schematicToggle.addEventListener('change', () => {
+  syncSchematicToggle();
   persistState();
 });
 
@@ -720,6 +899,7 @@ const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
   { id: 'real-size', key: 'g' },
   { id: 'show-textures', key: 'r' },
   { id: 'show-debug', key: 'd' },
+  { id: 'show-schematic', key: 's' },
   { id: 'pause', key: 'p' },
   { id: 'reset-state', key: 'z' },
   { id: 'focus-none', key: 'f' },
@@ -774,20 +954,39 @@ function followObserver(): void {
   (lastObserverPosition ??= new THREE.Vector3()).copy(observerPosition);
 }
 
+/** Namen in der 3D-Ansicht; im Schema-Modus zusätzlich Namen im Schema-Fenster. 3D-Namen unter dem Fenster bleiben aus. */
 function updateLabels(): void {
   const visible = labelsToggle.checked;
+  const schema = schematicToggle.checked || gestureActive();
+  const rect = panelRect(window.innerWidth);
   for (const view of BODIES.map((def) => solarSystem.get(def.id))) {
     const label = labels.get(view.def.id);
-    if (!label) continue;
-    view.mesh.getWorldPosition(tmp);
-    tmp.project(camera);
-    const onScreen = visible && tmp.z < 1 && solarSystem.isShown(view.def.id) && !solarSystem.isObserved(view.def.id);
-    label.style.display = onScreen ? 'block' : 'none';
-    if (onScreen) {
-      label.style.left = `${((tmp.x + 1) / 2) * window.innerWidth}px`;
-      label.style.top = `${((-tmp.y + 1) / 2) * window.innerHeight}px`;
+    if (label) {
+      view.mesh.getWorldPosition(tmp);
+      tmp.project(camera);
+      const left = ((tmp.x + 1) / 2) * window.innerWidth;
+      const top = ((-tmp.y + 1) / 2) * window.innerHeight;
+      const onScreen = visible && tmp.z < 1 && solarSystem.isShown(view.def.id) && !(schema && isInPanel(left, top, rect));
+      placeLabel(label, onScreen, left, top);
+    }
+    const schematicLabel = schematicLabels.get(view.def.id);
+    if (schematicLabel) {
+      view.group.getWorldPosition(tmp).setY(0);
+      tmp.project(schematicCamera);
+      const left = rect.left + ((tmp.x + 1) / 2) * rect.width;
+      const top = rect.top + ((-tmp.y + 1) / 2) * rect.height;
+      const onScreen =
+        schema && visible && Math.abs(tmp.x) <= 1 && Math.abs(tmp.y) <= 1 && solarSystem.isShownInSchematic(view.def.id);
+      placeLabel(schematicLabel, onScreen, left, top);
     }
   }
+}
+
+function placeLabel(label: HTMLDivElement, onScreen: boolean, left: number, top: number): void {
+  label.style.display = onScreen ? 'block' : 'none';
+  if (!onScreen) return;
+  label.style.left = `${left}px`;
+  label.style.top = `${top}px`;
 }
 
 /** Abstand der Kamera zum Blickziel als Zoom-Anzeige oben rechts. */
@@ -833,6 +1032,19 @@ for (const axis of cameraAxes) {
   });
 }
 
+/** Zeichnet die 3D-Ansicht vollflächig und danach das Schema-Fenster rechts, begrenzt durch den Scherenausschnitt. */
+function renderSchematicPanel(): void {
+  const rect = panelRect(window.innerWidth);
+  const bottom = window.innerHeight - rect.top - rect.height;
+  renderer.render(scene, camera);
+  renderer.setViewport(rect.left, bottom, rect.width, rect.height);
+  renderer.setScissor(rect.left, bottom, rect.width, rect.height);
+  renderer.setScissorTest(true);
+  renderer.render(scene, schematicCamera);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+}
+
 let last = performance.now();
 
 function frame(now: number): void {
@@ -851,10 +1063,24 @@ function frame(now: number): void {
     updateArrows();
   }
 
-  followObserver();
-  if (state.focusId) {
-    const target = solarSystem.get(state.focusId).group;
-    target.getWorldPosition(controls.target);
+  const line = observerLine();
+  controls.enableRotate = !line;
+  controls.enablePan = !line;
+  controls.minDistance = line
+    ? renderedRadius(line.focusId)
+    : state.observerId
+      ? renderedRadius(state.observerId)
+      : DEFAULT_MIN_DISTANCE;
+  if (line) {
+    lastObserverPosition = null;
+    controls.target.copy(line.focus);
+    constrainToObserverLine(line);
+  } else {
+    followObserver();
+    if (state.focusId) {
+      const target = solarSystem.get(state.focusId).group;
+      target.getWorldPosition(controls.target);
+    }
   }
 
   controls.update();
@@ -867,7 +1093,27 @@ function frame(now: number): void {
     window.innerHeight,
     camera.fov,
   );
-  renderer.render(scene, camera);
+  const schemaShown = schematicToggle.checked || gestureActive();
+  if (schemaShown) {
+    schematic.update({
+      bodies: BODIES.map((def) => ({
+        id: def.id,
+        position: solarSystem.get(def.id).group.getWorldPosition(new THREE.Vector3()),
+        visible: solarSystem.isShownInSchematic(def.id),
+        trail: orbitsToggle.checked ? solarSystem.trailPointsWorld(def.id) : null,
+      })),
+      eye: camera.position,
+      target: controls.target,
+      fovDeg: camera.fov,
+      aspect: camera.aspect,
+      halfExtent: schematicHalfExtent,
+      panelHeightPx: PANEL_SIZE_PX,
+      link: line ? { observer: line.observer, focus: line.focus } : null,
+    });
+    renderSchematicPanel();
+  } else {
+    renderer.render(scene, camera);
+  }
   updateLabels();
 
   requestAnimationFrame(frame);
@@ -876,12 +1122,12 @@ function frame(now: number): void {
 dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
 solarSystem.setStretched(!realSizeToggle.checked);
-solarSystem.setTexturesVisible(texturesToggle.checked);
-sky.visible = texturesToggle.checked;
-starfield.visible = !texturesToggle.checked;
+syncTextures();
+syncBackdrop();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;
+syncSchematicToggle();
 syncVisibilityUi();
 void startFromSnapshot();
 window.setInterval(persistState, SAVE_INTERVAL_MS);

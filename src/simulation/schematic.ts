@@ -1,0 +1,105 @@
+import type { Vec3 } from '../../engine/src/index.js';
+
+export interface Point2 {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Unterhalb dieser Länge hat die Blickrichtung in der Ebene keine verlässliche Richtung. */
+const MIN_PLANAR_FORWARD = 1e-9;
+
+/** Mindestgröße eines Körpers im Schema in Pixeln (Radius). Kleinere Körper werden darauf vergrößert. */
+export const MIN_SCHEMATIC_RADIUS_PX = 3;
+
+/** Kantenlänge des Schema-Fensters in CSS-Pixeln (quadratisch). */
+export const PANEL_SIZE_PX = 260;
+
+/** Abstand des Schema-Fensters zum oberen Fensterrand in CSS-Pixeln. */
+export const PANEL_MARGIN_PX = 16;
+
+/** Halbe Kantenlänge des sichtbaren Ausschnitts in Szenen-Einheiten um die Sonne (3200 = 32 AU, bis Neptun). */
+export const SCHEMATIC_HALF_EXTENT = 3200;
+
+/** Zoomgrenzen des Schema-Fensters als halbe Kantenlänge in Szenen-Einheiten (20 AU bis 200 AU Breite). */
+export const SCHEMATIC_MIN_HALF_EXTENT = 100;
+export const SCHEMATIC_MAX_HALF_EXTENT = 10000;
+
+/** Schieberposition 0…1 zu halber Kantenlänge; logarithmisch, rechts ist näher heran. */
+export function halfExtentFromSlider(position: number): number {
+  const clamped = Math.min(1, Math.max(0, position));
+  return SCHEMATIC_MAX_HALF_EXTENT * (SCHEMATIC_MIN_HALF_EXTENT / SCHEMATIC_MAX_HALF_EXTENT) ** clamped;
+}
+
+/** Umkehrung von `halfExtentFromSlider`. */
+export function sliderFromHalfExtent(halfExtent: number): number {
+  const clamped = Math.min(SCHEMATIC_MAX_HALF_EXTENT, Math.max(SCHEMATIC_MIN_HALF_EXTENT, halfExtent));
+  return Math.log(SCHEMATIC_MAX_HALF_EXTENT / clamped) / Math.log(SCHEMATIC_MAX_HALF_EXTENT / SCHEMATIC_MIN_HALF_EXTENT);
+}
+
+export interface PanelRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Position des Schema-Fensters: oben, horizontal mittig. */
+export function panelRect(viewportWidth: number): PanelRect {
+  return {
+    left: (viewportWidth - PANEL_SIZE_PX) / 2,
+    top: PANEL_MARGIN_PX,
+    width: PANEL_SIZE_PX,
+    height: PANEL_SIZE_PX,
+  };
+}
+
+export function isInPanel(x: number, y: number, rect: PanelRect): boolean {
+  return x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height;
+}
+
+/** Radius eines Körpers im Schema: maßstäblich, aber mindestens `MIN_SCHEMATIC_RADIUS_PX` groß. */
+export function schematicRadius(radius: number, halfHeight: number, viewportHeightPx: number): number {
+  return Math.max(radius, (2 * halfHeight * MIN_SCHEMATIC_RADIUS_PX) / viewportHeightPx);
+}
+
+/** Alpha entlang des Sichtkegels: `peak` am Standort, linear abnehmend, null ab `length`. */
+export function fadeAlpha(distance: number, length: number, peak: number): number {
+  return peak * Math.min(1, Math.max(0, 1 - distance / length));
+}
+
+/** Horizontaler halber Öffnungswinkel (rad) aus dem vertikalen Blickwinkel (Grad) und dem Seitenverhältnis. */
+export function horizontalHalfAngle(verticalFovDeg: number, aspect: number): number {
+  const verticalHalf = (verticalFovDeg * Math.PI) / 360;
+  return Math.atan(Math.tan(verticalHalf) * aspect);
+}
+
+/** Projektion auf die Ekliptik: Szenen-X und Szenen-Z (die Ekliptik liegt in der Szenen-Ebene Y = 0). */
+export function projectToEcliptic(v: Vec3): Point2 {
+  return { x: v.x, y: v.z };
+}
+
+/**
+ * Die beiden Ränder des Sichtfelds in der Ebene, jeweils `length` vom Standort entfernt. Der Strahl ist offen,
+ * es gibt keine Abschlusskante. `null`, wenn die Blickrichtung senkrecht zur Ebene steht.
+ */
+export function frustumEdges(
+  eye: Point2,
+  forward: Point2,
+  halfAngle: number,
+  length: number,
+): readonly [Point2, Point2] | null {
+  const norm = Math.hypot(forward.x, forward.y);
+  if (norm < MIN_PLANAR_FORWARD) return null;
+  const fx = forward.x / norm;
+  const fy = forward.y / norm;
+  const cos = Math.cos(halfAngle);
+  const sin = Math.sin(halfAngle);
+  const leftX = fx * cos - fy * sin;
+  const leftY = fx * sin + fy * cos;
+  const rightX = fx * cos + fy * sin;
+  const rightY = -fx * sin + fy * cos;
+  return [
+    { x: eye.x + leftX * length, y: eye.y + leftY * length },
+    { x: eye.x + rightX * length, y: eye.y + rightY * length },
+  ];
+}

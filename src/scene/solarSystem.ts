@@ -56,6 +56,7 @@ export class SolarSystem {
   private texturesVisible = true;
   private stretched = false;
   private observedId: string | null = null;
+  private focusedId: string | null = null;
   private trailTime = Number.NaN;
 
   constructor(scene: THREE.Scene) {
@@ -112,6 +113,12 @@ export class SolarSystem {
     this.applyVisibility();
   }
 
+  /** Der fokussierte Körper zeigt keine Bahnspur. */
+  setFocused(id: string | null): void {
+    this.focusedId = id;
+    this.syncTrailVisibility();
+  }
+
   /** Ein Körper ist sichtbar, wenn er simuliert wird und er und seine Vorfahren eingeschaltet sind. */
   isShown(id: string): boolean {
     for (let view = this.views.get(id); view; view = view.def.parent ? this.views.get(view.def.parent) : undefined) {
@@ -119,6 +126,14 @@ export class SolarSystem {
     }
     return this.visibility.isActive(id);
   }
+
+  /** Im Schema-Modus zählt der Sammel-Schalter für Monde nicht; Monde folgen nur ihrer eigenen Einstellung und ihrem Planeten. */
+  isShownInSchematic(id: string): boolean {
+    const def = this.get(id).def;
+    if (def.kind !== 'moon') return this.isShown(id);
+    return this.present.has(id) && this.visibility.isEnabled(id) && def.parent !== undefined && this.isShown(def.parent);
+  }
+
 
   /** Die eigene Einstellung eines Körpers, unabhängig von seinen Vorfahren. */
   isEnabled(id: string): boolean {
@@ -271,7 +286,24 @@ export class SolarSystem {
   }
 
   private syncTrailVisibility(): void {
-    for (const [id, entry] of this.trails) entry.line.visible = this.orbitsVisible && this.isShown(id) && !this.isObserved(id);
+    for (const [id, entry] of this.trails) entry.line.visible = this.orbitsVisible && this.isShown(id) && !this.isObserved(id) && this.focusedId !== id;
+  }
+
+  /** Bahnspur eines Körpers als Liste von Punkten (Szenen-Weltkoordinaten), nur wenn er im Schema gezeichnet wird. */
+  trailPointsWorld(id: string): Float32Array | null {
+    const entry = this.trails.get(id);
+    if (!entry || !entry.line.visible) return null;
+    const count = entry.line.geometry.drawRange.count;
+    const local = entry.positions.array as Float32Array;
+    const parent = this.get(this.get(id).def.parent!).group;
+    parent.updateWorldMatrix(true, false);
+    const out = new Float32Array(3 * count);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+      v.fromArray(local, 3 * i).applyMatrix4(parent.matrixWorld);
+      out.set([v.x, v.y, v.z], 3 * i);
+    }
+    return out;
   }
 
   clearTrails(): void {

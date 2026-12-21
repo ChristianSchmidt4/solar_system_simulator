@@ -21,6 +21,8 @@ export interface SavedDisplay {
   readonly debug: boolean;
   /** Originalgröße (maßstäblich). Fehlt in älteren Ständen, dann maßstäblich. */
   readonly realSize?: boolean;
+  /** Schema-Ansicht. Fehlt in älteren Ständen, dann aus. Wirkt nur mit Debug-Modus. */
+  readonly schematic?: boolean;
 }
 
 /**
@@ -70,7 +72,8 @@ function isSavedDisplay(value: unknown): value is SavedDisplay {
     typeof display.grid === 'boolean' &&
     typeof display.textures === 'boolean' &&
     typeof display.debug === 'boolean' &&
-    (display.realSize === undefined || typeof display.realSize === 'boolean')
+    (display.realSize === undefined || typeof display.realSize === 'boolean') &&
+    (display.schematic === undefined || typeof display.schematic === 'boolean')
   );
 }
 

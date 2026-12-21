@@ -79,6 +79,12 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   Kleine Körper bekommen eine kamera-abhängige Mindestgröße (`MIN_APPARENT_RADIUS_RAD`, `displayRadius`).
 - Ohne Originalgröße werden Monde relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt
   (`displayOffset`) und alle Körper mit `visualRadius` gezeichnet. Das ist gewollt.
+- Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera auf der Linie Beobachter → Fokus
+  (`src/simulation/observerLine.ts`). Drehen und Verschieben sind dann aus, der Zoom fährt entlang der Linie.
+- Der fokussierte Körper zeigt keine Bahnspur (`setFocused` in `SolarSystem`).
+- Die Schema-Ansicht (Checkbox nur mit Debug-Modus) ist ein eigenes Fenster oben mittig. Es rendert mit einer
+  orthografischen Kamera von oben und nur Layer `SCHEMATIC_LAYER` (1), die 3D-Ansicht bleibt unverändert. Sichtkegel,
+  Fensterposition und Zoom-Umrechnung stehen in `src/simulation/schematic.ts` (mit Tests). Der Zoom wird nicht gespeichert.
 - Die Zoom-Anzeige oben rechts ist nur im aufgeklappten Panel sichtbar (`body.ui-collapsed`). Im eingeklappten
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt
@@ -99,7 +105,7 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
 - Der Zustand wird im `localStorage` unter dem Schlüssel `sonnensystem-simulator:zustand` gespeichert
   (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`). Gespeichert werden nur Zustände,
   die nicht aus Konstanten folgen: Simulationszeitpunkt (TDB), Positionen und Geschwindigkeiten je Körper,
-  Zeitraffer-Regler, Pause, Anzeige-Checkboxen, ausgeblendete Körper, Fokus, Beobachter und Kamera.
+  Zeitraffer-Regler, Blickwinkel, Pause, Anzeige-Checkboxen, ausgeblendete Körper, Fokus, Beobachter und Kamera.
   Masse, Farbe und Größe der Körper werden nicht gespeichert. Bahnspuren und Entfernungsdiagramm werden nicht gespeichert.
   Gespeichert wird bei jedem Zustandswechsel und alle 5 s (`SAVE_INTERVAL_MS` in `src/main.ts`).
   Beim Start werden die gespeicherten Zustände nur verwendet, wenn das JSON gültig ist, die Version passt
