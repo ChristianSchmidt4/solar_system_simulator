@@ -17,7 +17,6 @@ import {
   OBSERVER_CLEARANCE,
   clampLineOffset,
   eyeOnObserverLine,
-  lineOffsetOf,
   observerLineDirection,
   observerLineLength,
   startLineOffset,
@@ -28,9 +27,10 @@ import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
 import { SimulationRunner } from './simulation/runner';
 import { loadSnapshot } from './simulation/snapshot';
 import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
-import { readSavedState, savedStatesFor, writeSavedState, FORMAT_VERSION } from './simulation/persistence';
-import type { SavedBody, SavedState } from './simulation/persistence';
-import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
+import { DEFAULT_VIEW, mergeViewQuery, readViewQuery, writeViewQuery } from './simulation/viewQuery';
+import type { ViewParams } from './simulation/viewQuery';
+import { FORMAT_VERSION, readSavedState, savedStatesFor, writeSavedState } from './simulation/persistence';
+import type { SavedBody } from './simulation/persistence';
 import { constellationLabelPosition, createConstellationLines, createStarfield } from './scene/starfield';
 import type { ConstellationRecord, StarRecord } from './simulation/sky';
 import { SolarSystem } from './scene/solarSystem';
@@ -49,7 +49,7 @@ import {
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const HORIZONS_PROXY_URL = '/horizons-api';
-const SAVE_INTERVAL_MS = 5000;
+const SYNC_INTERVAL_MS = 5000;
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 120, 180];
 const launchSearch = window.location.search;
 
@@ -224,96 +224,69 @@ function startWith(next: SimulationRunner): void {
   state.ready = true;
 }
 
-/** Schreibt die Zustände, die sich nicht aus Konstanten ableiten lassen. Vor dem Start ohne Wirkung. */
-function persistState(): void {
-  if (!runner) return;
-  const current = runner;
-  const bodies = current.getState().bodies.map((body): SavedBody => ({
-    id: body.id,
-    position: [body.position.x, body.position.y, body.position.z],
-    velocity: [body.velocity.x, body.velocity.y, body.velocity.z],
-  }));
-  const saved: SavedState = {
-    version: FORMAT_VERSION,
-    epochTdbSeconds: current.epoch.tdbSecondsSinceJ2000,
-    bodies,
-    speedExponent: Number(speedInput.value),
+/** Ansicht und Darstellung, wie sie gerade eingestellt sind. Grundlage der Adresszeile. */
+function currentView(): ViewParams {
+  return {
+    focusSlug: slugOf(state.focusId),
+    observerSlug: slugOf(state.observerId),
+    speed: Number(speedInput.value),
     fov: Number(fovInput.value),
     paused: state.paused,
     music: musicToggle.checked,
-    display: {
-      orbits: orbitsToggle.checked,
-      labels: labelsToggle.checked,
-      grid: gridToggle.checked,
-      textures: texturesToggle.checked,
-      debug: debugToggle.checked,
-      scale: displayScale,
-      schematic: schematicToggle.checked,
-    },
-    hiddenBodyIds: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.id),
-    focusId: state.focusId,
-    observerId: state.observerId,
-    cameraPosition: [camera.position.x, camera.position.y, camera.position.z],
-    cameraTarget: [controls.target.x, controls.target.y, controls.target.z],
+    orbits: orbitsToggle.checked,
+    labels: labelsToggle.checked,
+    grid: gridToggle.checked,
+    textures: texturesToggle.checked,
+    debug: debugToggle.checked,
+    schematic: schematicToggle.checked,
+    scale: displayScale,
+    collapsed: document.body.classList.contains('ui-collapsed'),
+    hiddenSlugs: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.slug),
+    offset: observerLine() ? lineOffset : null,
   };
-  writeSavedState(window.localStorage, saved);
 }
 
-/** Stellt Ansicht und Auswahl aus dem gespeicherten Stand wieder her. Erwartet einen bereits gestarteten Lauf. */
-function applySavedState(saved: SavedState): void {
-  speedInput.value = String(saved.speedExponent);
+/** Id eines Körpers, sofern er gezeigt wird. */
+function shownIdOf(slug: string | null): string | null {
+  if (slug === null) return null;
+  const def = findBodyBySlug(slug);
+  return def && solarSystem.isShown(def.id) ? def.id : null;
+}
+
+/** Wendet Ansicht und Auswahl an. Die Kamera liegt ohne Beobachter auf dem Standard, mit Beobachter auf dessen Linie. */
+function applyView(view: ViewParams): void {
+  speedInput.value = String(view.speed);
   syncSpeed();
-  fovInput.value = String(saved.fov);
+  fovInput.value = String(view.fov);
   syncFov();
-  setPaused(saved.paused);
-  setToggle(musicToggle, saved.music);
-  setToggle(orbitsToggle, saved.display.orbits);
-  setToggle(labelsToggle, saved.display.labels);
-  setToggle(gridToggle, saved.display.grid);
-  setToggle(texturesToggle, saved.display.textures);
-  setScale(saved.display.scale);
-  for (const id of saved.hiddenBodyIds) solarSystem.setBodyVisible(id, false);
+  setPaused(view.paused);
+  setToggle(musicToggle, view.music);
+  setToggle(orbitsToggle, view.orbits);
+  setToggle(labelsToggle, view.labels);
+  setToggle(gridToggle, view.grid);
+  setToggle(texturesToggle, view.textures);
+  setScale(view.scale);
+  for (const def of BODIES) solarSystem.setBodyVisible(def.id, !view.hiddenSlugs.includes(def.slug));
   syncVisibilityUi();
-  if (saved.focusId && solarSystem.isShown(saved.focusId)) setFocus(saved.focusId);
-  if (saved.observerId && solarSystem.isShown(saved.observerId)) setObserver(saved.observerId);
-  camera.position.set(...saved.cameraPosition);
-  controls.target.set(...saved.cameraTarget);
-  const line = observerLine();
-  if (line) {
-    const direction = observerLineDirection(line.observer, line.focus);
-    if (direction) lineOffset = lineOffsetOf(camera.position, line.observer, direction);
+  const observerId = shownIdOf(view.observerSlug);
+  setFocus(shownIdOf(view.focusSlug) ?? observerId);
+  if (observerId) {
+    setObserver(observerId);
+    placeCameraAtObserver();
+    if (view.offset !== null && observerLine()) lineOffset = view.offset;
   }
-  controls.update();
-  setToggle(debugToggle, saved.display.debug);
-  schematicToggle.checked = saved.display.schematic ?? false;
+  setToggle(debugToggle, view.debug);
+  schematicToggle.checked = view.schematic;
   syncSchematicToggle();
-  persistState();
-}
-
-/** Übernimmt Fokus und Beobachter aus der Adresse, sobald sie Parameter enthält. Der Beobachter hat Vorrang. */
-function applyViewQuery(search: string): void {
-  const view = readViewQuery(search, new Set(BODIES.map((def) => def.slug)));
-  if (view.focusSlug !== null || view.observerSlug !== null) {
-    const observer = view.observerSlug ? findBodyBySlug(view.observerSlug) : undefined;
-    const focus = view.focusSlug ? findBodyBySlug(view.focusSlug) : undefined;
-    const observerId = observer && solarSystem.isShown(observer.id) ? observer.id : null;
-    const focusId = focus && solarSystem.isShown(focus.id) ? focus.id : null;
-    if (observerId) startObserving(observerId);
-    else {
-      setFocus(focusId);
-      setObserver(null);
-    }
-  }
+  setCollapsed(view.collapsed);
   syncViewQuery();
 }
 
-/** Spiegelt Fokus und Beobachter als Slugs in die Adresszeile, ohne die Seite neu zu laden. */
+/** Spiegelt die Ansicht als Parameter in die Adresszeile, ohne die Seite neu zu laden. Vor dem Start ohne Wirkung. */
 function syncViewQuery(): void {
+  if (!runner) return;
   const url = new URL(window.location.href);
-  url.search = writeViewQuery(url.search, {
-    focusSlug: slugOf(state.focusId),
-    observerSlug: slugOf(state.observerId),
-  });
+  url.search = writeViewQuery(url.search, currentView());
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
 }
 
@@ -326,12 +299,28 @@ function setToggle(toggle: HTMLInputElement, checked: boolean): void {
   toggle.dispatchEvent(new Event('change'));
 }
 
+/** Schreibt Datum und Körperzustände in den Browser-Speicher. Vor dem Start ohne Wirkung. */
+function persistSimulation(): void {
+  if (!runner) return;
+  const current = runner;
+  const bodies = current.getState().bodies.map((body): SavedBody => ({
+    id: body.id,
+    position: [body.position.x, body.position.y, body.position.z],
+    velocity: [body.velocity.x, body.velocity.y, body.velocity.z],
+  }));
+  writeSavedState(window.localStorage, {
+    version: FORMAT_VERSION,
+    epochTdbSeconds: current.epoch.tdbSecondsSinceJ2000,
+    bodies,
+  });
+}
+
 async function startFromSnapshot(): Promise<void> {
   try {
     setStatus('Lade Anfangszustände …');
+    const next = new SimulationRunner();
     const saved = readSavedState(window.localStorage);
     const savedStates = saved ? savedStatesFor(saved, BODIES.map((def) => def.id)) : null;
-    const next = new SimulationRunner();
     if (saved && savedStates) {
       next.initializeFromStates(epochFromTdbSeconds(saved.epochTdbSeconds), savedStates);
     } else {
@@ -339,11 +328,12 @@ async function startFromSnapshot(): Promise<void> {
       next.initializeFromStates(initial.epoch, initial.states);
     }
     startWith(next);
-    if (saved && savedStates) applySavedState(saved);
-    applyViewQuery(launchSearch);
+    applyView(mergeViewQuery(DEFAULT_VIEW, readViewQuery(launchSearch, new Set(BODIES.map((def) => def.slug)))));
     setStatus('');
   } catch (error) {
     setStatus(`Snapshot konnte nicht geladen werden: ${(error as Error).message}`, true);
+  } finally {
+    requestAnimationFrame(frame);
   }
 }
 
@@ -359,7 +349,8 @@ async function startFromHorizons(date: Date): Promise<void> {
     const next = new SimulationRunner(new SolarSystemSimulation({ client, missingGm: 'test-particle' }));
     await next.initializeFromHorizons(date);
     startWith(next);
-    persistState();
+    persistSimulation();
+    syncViewQuery();
     setStatus('');
   } catch (error) {
     setStatus(`Horizons-Abfrage fehlgeschlagen: ${(error as Error).message}`, true);
@@ -387,6 +378,7 @@ async function resetToSnapshot(): Promise<void> {
     const next = new SimulationRunner();
     next.initializeFromStates(initial.epoch, initial.states);
     startWith(next);
+    persistSimulation();
     resetView();
     setStatus('');
   } catch (error) {
@@ -416,7 +408,7 @@ function resetView(): void {
     controls.update();
   }
   syncVisibilityUi();
-  persistState();
+  syncViewQuery();
 }
 
 resetButton.addEventListener('click', () => void resetToSnapshot());
@@ -444,7 +436,7 @@ function createTreeItem(node: BodyTreeNode): HTMLLIElement {
   box.addEventListener('change', () => {
     solarSystem.setBodyVisible(node.def.id, box.checked);
     syncVisibilityUi();
-    persistState();
+    syncViewQuery();
   });
   row.appendChild(box);
   visibilityBoxes.set(node.def.id, box);
@@ -673,7 +665,7 @@ function setObserver(id: string | null): void {
   lastObserverPosition = null;
   solarSystem.setObserved(id);
   syncObserverUi();
-  persistState();
+  syncViewQuery();
   syncViewQuery();
 }
 
@@ -711,7 +703,7 @@ function setFocus(id: string | null): void {
   state.focusId = id;
   solarSystem.setFocused(id);
   if (state.observerId && id && id !== state.observerId) placeCameraAtObserver();
-  persistState();
+  syncViewQuery();
   syncViewQuery();
   clearDistanceChart();
   focusNoneButton.innerHTML = id ? `<u>F</u>okus lösen: ${findBody(id)?.name ?? id}` : '<u>F</u>okus lösen';
@@ -803,12 +795,17 @@ function updateMotion(): void {
 
 focusNoneButton.addEventListener('click', () => setFocus(null));
 
-uiToggleButton.addEventListener('click', () => {
-  const collapsed = !document.body.classList.contains('ui-collapsed');
+/** Klappt das Seitenpanel ein oder aus und hält den Umschalter nach. */
+function setCollapsed(collapsed: boolean): void {
   document.body.classList.toggle('ui-collapsed', collapsed);
   uiToggleButton.setAttribute('aria-expanded', String(!collapsed));
   uiToggleButton.textContent = collapsed ? '»' : '«';
   uiToggleButton.title = collapsed ? 'Panel ausklappen' : 'Panel einklappen';
+}
+
+uiToggleButton.addEventListener('click', () => {
+  setCollapsed(!document.body.classList.contains('ui-collapsed'));
+  syncViewQuery();
 });
 
 /** Übernimmt die Sichtbarkeit aus der Szene in Baum, Auswahl und Sammel-Checkboxen. */
@@ -829,7 +826,7 @@ function syncKindToggle(toggle: HTMLInputElement, kind: BodyKind): void {
 moonsToggle.addEventListener('change', () => {
   solarSystem.setKindVisible('moon', moonsToggle.checked);
   syncVisibilityUi();
-  persistState();
+  syncViewQuery();
 });
 
 function formatScale(scale: number): string {
@@ -847,7 +844,7 @@ function setScale(scale: number): void {
 scaleInput.addEventListener('input', () => {
   setScale(scaleFromSliderExponent(Number(scaleInput.value)));
 });
-scaleInput.addEventListener('change', persistState);
+scaleInput.addEventListener('change', syncViewQuery);
 
 function syncSpeed(): void {
   state.speed = sliderToSpeed(Number(speedInput.value));
@@ -855,7 +852,7 @@ function syncSpeed(): void {
 }
 
 speedInput.addEventListener('input', syncSpeed);
-speedInput.addEventListener('change', persistState);
+speedInput.addEventListener('change', syncViewQuery);
 
 function syncFov(): void {
   camera.fov = Number(fovInput.value);
@@ -880,31 +877,31 @@ fovInput.addEventListener('input', () => {
   syncGridVisibility();
 });
 
-fovInput.addEventListener('change', persistState);
+fovInput.addEventListener('change', syncViewQuery);
 
 orbitsToggle.addEventListener('change', () => {
   solarSystem.setOrbitsVisible(orbitsToggle.checked);
-  persistState();
+  syncViewQuery();
 });
 
 musicToggle.addEventListener('change', () => {
   backgroundMusic.setEnabled(musicToggle.checked);
-  persistState();
+  syncViewQuery();
 });
 
 labelsToggle.addEventListener('change', () => {
   syncConstellations();
-  persistState();
+  syncViewQuery();
 });
 
 gridToggle.addEventListener('change', () => {
   syncGridVisibility();
-  persistState();
+  syncViewQuery();
 });
 
 texturesToggle.addEventListener('change', () => {
   syncTextures();
-  persistState();
+  syncViewQuery();
 });
 
 /** Bewegungspfeile aller sichtbaren Körper, Länge und Richtung je Geschwindigkeit relativ zum Eltern-Körper. */
@@ -925,7 +922,7 @@ debugToggle.addEventListener('change', () => {
   updateArrows();
   updateDebug();
   syncSchematicToggle();
-  persistState();
+  syncViewQuery();
 });
 
 /** Die Schema-Ansicht gibt es nur im Debug-Modus; ohne ihn ist sie aus und ihre Checkbox ausgeblendet. */
@@ -956,7 +953,7 @@ function syncConstellations(): void {
 
 schematicToggle.addEventListener('change', () => {
   syncSchematicToggle();
-  persistState();
+  syncViewQuery();
 });
 
 function setPaused(paused: boolean): void {
@@ -966,7 +963,7 @@ function setPaused(paused: boolean): void {
 
 pauseButton.addEventListener('click', () => {
   setPaused(!state.paused);
-  persistState();
+  syncViewQuery();
 });
 
 window.addEventListener('keydown', (event) => {
@@ -1118,7 +1115,7 @@ function applyCameraInput(axis: CameraAxis): void {
   }
   input.value = formatDistance(sceneToKm(camera.position)[axis]);
   input.blur();
-  persistState();
+  syncViewQuery();
 }
 
 for (const axis of cameraAxes) {
@@ -1234,5 +1231,7 @@ syncSchematicToggle();
 syncVisibilityUi();
 void startFromSnapshot();
 void loadSkyCatalog();
-window.setInterval(persistState, SAVE_INTERVAL_MS);
-requestAnimationFrame(frame);
+window.setInterval(() => {
+  syncViewQuery();
+  persistSimulation();
+}, SYNC_INTERVAL_MS);

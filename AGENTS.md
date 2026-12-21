@@ -107,12 +107,16 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   `date_utc`). Das Snapshot-Skript und der Horizons-Button in `main.ts` schalten sie ein, sonst ist sie aus.
   `scripts/fetch-snapshot.mjs` importiert `engine/dist`: vor `npm run snapshot` die Engine bauen.
 - Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (Blue Marble, Nullmeridian in der Bildmitte).
-- Der Zustand wird im `localStorage` unter dem Schlüssel `sonnensystem-simulator:zustand` gespeichert
-  (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`). Gespeichert werden nur Zustände,
-  die nicht aus Konstanten folgen: Simulationszeitpunkt (TDB), Positionen und Geschwindigkeiten je Körper,
-  Zeitraffer-Regler, Blickwinkel, Pause, Anzeige-Checkboxen, ausgeblendete Körper, Fokus, Beobachter und Kamera.
-  Masse, Farbe und Größe der Körper werden nicht gespeichert. Bahnspuren und Entfernungsdiagramm werden nicht gespeichert.
-  Gespeichert wird bei jedem Zustandswechsel und alle 5 s (`SAVE_INTERVAL_MS` in `src/main.ts`).
-  Beim Start werden die gespeicherten Zustände nur verwendet, wenn das JSON gültig ist, die Version passt
-  und alle Körper des Katalogs enthalten sind. Sonst wird der Snapshot geladen. Ein Horizons-Abruf überschreibt den Stand.
-  Schreibfehler (z. B. voller Speicher) werden ignoriert.
+- Der Simulationszustand wird im `localStorage` unter `sonnensystem-simulator:zustand` gespeichert
+  (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`): Simulationszeitpunkt (TDB) sowie Positionen und
+  Geschwindigkeiten je Körper. Beim Start wird er nur verwendet, wenn das JSON gültig ist, die Version passt und alle
+  Körper des Katalogs enthalten sind. Sonst wird der Snapshot (`public/data/snapshot.json`, J2000.0) geladen.
+  Gespeichert wird alle 5 s (`SYNC_INTERVAL_MS`), nach einem Horizons-Abruf und nach dem Zurücksetzen.
+  Schreibfehler werden ignoriert.
+- Die Adresse ist die einzige Persistenz der Ansicht (`src/simulation/viewQuery.ts`): `focus`, `observer`, `speed`,
+  `fov`, `paused`, `music`, `orbits`, `labels`, `grid`, `textures`, `debug`, `schematic`, `scale`, `collapsed`,
+  `hidden` (ausgeblendete Körper-Slugs) und `offset` (Kameraversatz auf der Linie Beobachter → Fokus). Die freie Kamera
+  steht nicht in der Adresse. Ungültige Werte werden verworfen. Geschrieben wird per `replaceState` bei jeder
+  Änderung und alle 5 s (`SYNC_INTERVAL_MS` in `src/main.ts`).
+  Zeitpunkt und Körperzustände stehen nicht in der Adresse. Ansichtsstand: Standardwerte `DEFAULT_VIEW`,
+  überschrieben durch die Adressparameter.

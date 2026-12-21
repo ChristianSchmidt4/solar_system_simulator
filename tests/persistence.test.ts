@@ -17,16 +17,6 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
       { id: '10', position: [1, 2, 3], velocity: [0.1, 0.2, 0.3] },
       { id: '399', position: [4, 5, 6], velocity: [0.4, 0.5, 0.6] },
     ],
-    speedExponent: 1.5,
-    fov: 35,
-    paused: true,
-    music: false,
-    display: { orbits: false, labels: true, grid: true, textures: false, debug: false, scale: 0.5 },
-    hiddenBodyIds: ['501'],
-    focusId: '399',
-    observerId: null,
-    cameraPosition: [0, 120, 180],
-    cameraTarget: [0, 0, 0],
     ...overrides,
   };
 }
@@ -49,52 +39,14 @@ describe('parseSavedState', () => {
 
   it('weist eine andere Format-Version zurück', () => {
     expect(parseSavedState({ ...sample(), version: FORMAT_VERSION + 1 })).toBeNull();
-  });
-
-  it('weist Stände ohne Textur-Schalter zurück (alte Version)', () => {
-    const { textures: _ignored, ...display } = sample().display;
-    expect(parseSavedState({ ...sample(), version: 1, display })).toBeNull();
-    expect(parseSavedState({ ...sample(), display })).toBeNull();
-  });
-
-  it('übernimmt Stände der Vorgängerversion 3 mit Originalgröße als Faktor 1 und Musik aus', () => {
-    const { scale: _ignored, ...display } = sample().display;
-    const { music: _music, ...rest } = sample();
-    const legacy = { ...rest, version: 3, display: { ...display, realSize: false } };
-    expect(parseSavedState(legacy)?.display.scale).toBe(1);
-    expect(parseSavedState(legacy)?.display).not.toHaveProperty('realSize');
-    expect(parseSavedState(legacy)?.music).toBe(false);
-  });
-
-  it('übernimmt Stände der Vorgängerversion 4 mit Musik aus', () => {
-    const { music: _ignored, ...rest } = sample();
-    expect(parseSavedState({ ...rest, version: 4 })?.music).toBe(false);
-  });
-
-  it('weist Stände der Version 2 zurück', () => {
-    expect(parseSavedState({ ...sample(), version: 2 })).toBeNull();
-  });
-
-  it('weist einen Größenfaktor außerhalb von 0,1 bis 10 zurück', () => {
-    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: 0.05 } })).toBeNull();
-    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: 11 } })).toBeNull();
-    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: Number.NaN } })).toBeNull();
+    expect(parseSavedState({ ...sample(), version: FORMAT_VERSION - 1 })).toBeNull();
   });
 
   it('weist fehlerhafte Felder zurück', () => {
     expect(parseSavedState(null)).toBeNull();
-    expect(parseSavedState({ ...sample(), paused: 'ja' })).toBeNull();
     expect(parseSavedState({ ...sample(), epochTdbSeconds: Number.NaN })).toBeNull();
-    expect(parseSavedState({ ...sample(), cameraPosition: [1, 2] })).toBeNull();
     expect(parseSavedState({ ...sample(), bodies: [{ id: '10', position: [1, 2, 3] }] })).toBeNull();
-    expect(parseSavedState({ ...sample(), focusId: 42 })).toBeNull();
-    expect(parseSavedState({ ...sample(), fov: Number.NaN })).toBeNull();
-  });
-
-  it('weist Stände ohne Blickwinkel zurück (alte Version)', () => {
-    const { fov: _ignored, ...withoutFov } = sample();
-    expect(parseSavedState({ ...withoutFov, version: 2 })).toBeNull();
-    expect(parseSavedState(withoutFov)).toBeNull();
+    expect(parseSavedState({ ...sample(), bodies: [{ id: 10, position: [1, 2, 3], velocity: [0, 0, 0] }] })).toBeNull();
   });
 });
 

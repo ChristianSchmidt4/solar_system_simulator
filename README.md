@@ -20,11 +20,7 @@ N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physi
 - Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Ohne Linie (kein Beobachter oder kein Fokus, bzw. Beobachter = Fokus) gelten die Zoomgrenzen weiterhin und korrigieren die Position beim nächsten Frame. Der Blickwinkel (Sichtfeld, 1°–75°, Standard 50°) lässt sich im Panel über den Slider „Blickwinkel“ einstellen und wird wie die übrigen Einstellungen gespeichert. Als Mindestabstand gilt bei gesetztem Beobachter dessen Radius, sodass die Kamera nicht in ihn hineinzoomen kann. Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera immer auf der Linie Beobachter → Fokus und schaut auf den Fokus, auch wenn sich beide bewegen. Drehen und Verschieben sind dann aus. Nur das Mausrad ändert die Position entlang der Linie: hinein bis zum Fokus, hinaus bis zum Höchstabstand; die Kamera darf dabei hinter dem Beobachter liegen und durch ihn hindurchfahren. Beim Setzen des Beobachters liegt sie Beobachter-Radius + 1 km vor ihm, zwischen ihm und dem Fokus. Ohne Fokus oder mit Beobachter = Fokus bleibt das bisherige Verhalten.
 - Ein-/ausblendbare Bahnspuren und Namensschilder
 - Saturnringe
-- Der Zustand bleibt über Neuladen erhalten (Browser-Speicher `localStorage`): Simulationszeitpunkt, Positionen und Geschwindigkeiten aller Körper, Zeitraffer, Pause, Größenfaktor, Anzeige-Checkboxen (einschließlich Schema-Ansicht), ausgeblendete Körper, Fokus, Beobachter und Kamera. Gespeichert wird bei jedem Zustandswechsel und alle 5 Sekunden. Bahnspuren, Entfernungsdiagramm und der Zoom des Schema-Fensters werden nicht gespeichert.
-  - Der Eintrag liegt pro Browser und Adresse (Protokoll, Host, Port). Ein anderer Browser oder ein Inkognito-Fenster sieht ihn nicht.
-  - Beim Start wird der gespeicherte Stand nur übernommen, wenn er vollständig und gültig ist. Sonst wird der Snapshot geladen.
-  - Ein Abruf von JPL Horizons ersetzt den gespeicherten Zeitpunkt und die Zustände beim nächsten Speichern.
-  - Zum Zurücksetzen die Website-Daten für die Adresse löschen oder den Schlüssel `sonnensystem-simulator:zustand` entfernen.
+- Die Ansicht steht in der Adresse und lässt sich als Link teilen: Fokus, Beobachter, Zeitraffer, Blickwinkel, Pause, Musik, alle Anzeige-Checkboxen, Größenfaktor, eingeklapptes oder ausgeklapptes Panel, ausgeblendete Körper und der Versatz der Kamera auf der Linie Beobachter → Fokus. Die Adresse wird bei jeder Änderung aktualisiert. Fehlende Parameter gelten mit den Standardwerten, ungültige werden ignoriert. Die freie Kamera steht nicht in der Adresse und wird nach dem Neuladen nicht wiederhergestellt. Datum und Körperzustände (Positionen, Geschwindigkeiten) bleiben über den Browser-Speicher (`localStorage`) erhalten, wie bisher: Gespeichert wird alle 5 Sekunden, nach einem Horizons-Abruf und nach dem Zurücksetzen. Ist der Eintrag ungültig oder unvollständig, wird der Snapshot (J2000.0) geladen.
 
 ## Technik
 
@@ -106,8 +102,8 @@ src/
     observerLine.ts     Kameraposition auf der Linie Beobachter → Fokus
     trail.ts            Ringpuffer für Bahnspuren
     snapshot.ts         Laden und Prüfen des Snapshots
+    persistence.ts      Speichern und Wiederherstellen des Simulationszustands im Browser
     time.ts             Datumsformat aus der Engine-Epoche
-    persistence.ts      Speichern und Wiederherstellen des Zustands im Browser
     schematic.ts        Geometrie der Schema-Ansicht: Sichtkegel, Fensterposition, Zoom-Umrechnung
   scene/                three.js-Darstellung
     solarSystem.ts      Aufbau der Szene, Bahnspuren, Ringe, Positionsupdate
