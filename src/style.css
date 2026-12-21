@@ -42,7 +42,10 @@ body {
   position: fixed;
   top: 16px;
   left: 16px;
+  display: flex;
+  flex-direction: column;
   width: 260px;
+  max-height: calc(100vh - 32px);
   padding: 14px 16px;
   background: rgba(10, 14, 28, 0.75);
   border: 1px solid rgba(120, 140, 200, 0.3);
@@ -52,10 +55,19 @@ body {
 
 #ui .ui-header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+#ui-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 #ui h1 {
