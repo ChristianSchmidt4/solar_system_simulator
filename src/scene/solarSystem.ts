@@ -66,7 +66,6 @@ export class SolarSystem {
     scene.add(root);
 
     scene.add(new THREE.AmbientLight(0x404060, 0.5));
-    root.add(new THREE.PointLight(0xfff2dd, 4, 0, 0));
 
     for (const def of BODIES) {
       const parent = def.parent ? this.get(def.parent).group : root;
@@ -95,6 +94,8 @@ export class SolarSystem {
       const point = createPointMarker(def);
       group.add(point);
       group.add(shape);
+      // An der Gruppe statt an der Gestalt: Das Licht bleibt beim Ausblenden der Sonne und folgt nicht dem Größenfaktor.
+      if (def.id === SUN_ID) group.add(new THREE.PointLight(0xfff2dd, 4, 0, 0));
       parent.add(group);
 
       this.views.set(def.id, { def, group, shape, mesh, point, marker, ring, arrow, rotation, surface, skin, ringSkin });
@@ -379,7 +380,7 @@ function createBodyMesh(def: BodyDefinition): THREE.Mesh {
   const material =
     def.id === SUN_ID
       ? new THREE.MeshBasicMaterial({ color: def.color })
-      : new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.9, metalness: 0 });
+      : new THREE.MeshPhysicalMaterial({ color: def.color, roughness: 1, metalness: 0, specularIntensity: 0 });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.bodyId = def.id;
   return mesh;

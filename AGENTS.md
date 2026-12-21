@@ -124,6 +124,9 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   JD und Datum UTC) und danach den Ergebnisblock als Array aus (Schlüssel in snake_case, z. B. `position_km`,
   `date_utc`). Das Snapshot-Skript und der Horizons-Button in `main.ts` schalten sie ein, sonst ist sie aus.
   `scripts/fetch-snapshot.mjs` importiert `engine/dist`: vor `npm run snapshot` die Engine bauen.
+- Licht: Punktlicht in der Gruppe der Sonne (also in ihrem Mittelpunkt) und ein schwaches Umgebungslicht, damit
+  Nachtseiten nicht schwarz sind.
+  Die Körper streuen rein diffus (Lambert, `roughness` 1, `specularIntensity` 0).
 - Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (Blue Marble, Nullmeridian in der Bildmitte).
 - Der Simulationszustand wird im `localStorage` unter `sonnensystem-simulator:zustand` gespeichert
   (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`): Simulationszeitpunkt (TDB) sowie Positionen und
