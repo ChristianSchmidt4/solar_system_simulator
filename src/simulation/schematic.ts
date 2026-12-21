@@ -37,6 +37,19 @@ export const SCHEMATIC_HALF_EXTENT = 5500;
 export const SCHEMATIC_MIN_HALF_EXTENT = kmToScene(500_000);
 export const SCHEMATIC_MAX_HALF_EXTENT = 10000;
 
+/** Randabstand beim Einpassen von Beobachter und Fokus, relativ zur Distanz. */
+export const SCHEMATIC_FIT_MARGIN = 1.1;
+
+/**
+ * Halbe Kantenlänge, bei der Beobachter und Fokus im Fenster liegen. Das Fenster ist auf den Beobachter zentriert,
+ * daher zählt der größere Achsabstand in der Ekliptik. Begrenzt auf die Zoomgrenzen.
+ */
+export function fitHalfExtent(observer: Vec3, focus: Vec3): number {
+  const reach = Math.max(Math.abs(focus.x - observer.x), Math.abs(focus.z - observer.z));
+  const wanted = reach * SCHEMATIC_FIT_MARGIN;
+  return Math.min(SCHEMATIC_MAX_HALF_EXTENT, Math.max(SCHEMATIC_MIN_HALF_EXTENT, wanted));
+}
+
 /** Schieberposition 0…1 zu halber Kantenlänge; logarithmisch, rechts ist näher heran. */
 export function halfExtentFromSlider(position: number): number {
   const clamped = Math.min(1, Math.max(0, position));

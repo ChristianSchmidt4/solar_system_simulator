@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ASTRONOMICAL_UNIT_KM } from '../engine/src/index.js';
-import { AU_SCALE } from '../src/simulation/layout';
+import { AU_SCALE, kmToScene } from '../src/simulation/layout';
 import {
   MIN_SCHEMATIC_RADIUS_PX,
   PANEL_MARGIN_PX,
   PANEL_SIZE_PX,
+  SCHEMATIC_FIT_MARGIN,
   SCHEMATIC_MAX_HALF_EXTENT,
   SCHEMATIC_MIN_HALF_EXTENT,
   fadeAlpha,
+  fitHalfExtent,
   formatSchematicScale,
   frustumEdges,
   halfExtentFromSlider,
@@ -38,6 +40,31 @@ describe('Zoombereich', () => {
   it('zeigt im weitesten Fenster alle Körper bis Neptun (ca. 30 AU) und Pluto (ca. 49 AU)', () => {
     const widthAu = (2 * SCHEMATIC_MAX_HALF_EXTENT) / AU_SCALE;
     expect(widthAu / 2).toBeGreaterThan(50);
+  });
+});
+
+describe('fitHalfExtent', () => {
+  const origin = { x: 0, y: 0, z: 0 };
+
+  it('nimmt den größeren Achsabstand mit Rand, wenn beide im Fenster liegen', () => {
+    const focus = { x: 0, y: 0, z: kmToScene(1_000_000_000) };
+    const expected = kmToScene(1_000_000_000) * SCHEMATIC_FIT_MARGIN;
+    expect(fitHalfExtent(origin, focus)).toBeCloseTo(expected, 6);
+  });
+
+  it('berücksichtigt beide Ekliptik-Achsen und ignoriert die Höhe', () => {
+    const focus = { x: 300, y: 1e6, z: -800 };
+    expect(fitHalfExtent(origin, focus)).toBeCloseTo(800 * SCHEMATIC_FIT_MARGIN, 9);
+  });
+
+  it('begrenzt eng benachbarte Paare auf das engste Fenster', () => {
+    const focus = { x: kmToScene(384_400), y: 0, z: 0 };
+    expect(fitHalfExtent(origin, focus)).toBe(SCHEMATIC_MIN_HALF_EXTENT);
+  });
+
+  it('begrenzt weit entfernte Paare auf das weiteste Fenster', () => {
+    const focus = { x: 1e9, y: 0, z: 0 };
+    expect(fitHalfExtent(origin, focus)).toBe(SCHEMATIC_MAX_HALF_EXTENT);
   });
 });
 

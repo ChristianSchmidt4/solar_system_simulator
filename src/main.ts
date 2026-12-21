@@ -41,6 +41,7 @@ import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
 import {
   PANEL_SIZE_PX,
   SCHEMATIC_HALF_EXTENT,
+  fitHalfExtent,
   formatSchematicScale,
   halfExtentFromSlider,
   isInPanel,
@@ -188,6 +189,15 @@ function setSchematicZoom(halfExtent: number): void {
   schematicCamera.bottom = -halfExtent;
   schematicCamera.updateProjectionMatrix();
   schematicScaleEl.textContent = formatSchematicScale(halfExtent);
+}
+
+/** Passt den Schema-Zoom an, sobald Beobachter und Fokus gesetzt und verschieden sind. Sonst bleibt der Zoom. */
+function fitSchematicToPair(): void {
+  const line = observerLine();
+  if (!line) return;
+  const halfExtent = fitHalfExtent(line.observer, line.focus);
+  setSchematicZoom(halfExtent);
+  schematicZoomInput.value = String(sliderFromHalfExtent(halfExtent));
 }
 let rotating = false;
 let panning = false;
@@ -665,6 +675,7 @@ function setObserver(id: string | null): void {
   state.observerId = id;
   lastObserverPosition = null;
   solarSystem.setObserved(id);
+  fitSchematicToPair();
   syncObserverUi();
   syncViewQuery();
   syncViewQuery();
@@ -704,6 +715,7 @@ function setFocus(id: string | null): void {
   state.focusId = id;
   solarSystem.setFocused(id);
   if (state.observerId && id && id !== state.observerId) placeCameraAtObserver();
+  fitSchematicToPair();
   syncViewQuery();
   syncViewQuery();
   clearDistanceChart();
