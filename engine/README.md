@@ -135,9 +135,16 @@ ergänzt man über `CelestialBodyCatalog.add()`. Für die Anzeige in der App kom
 **Eigenrotation** (`rotation`, sofern bekannt): siderische Periode in Stunden (negativ bei rückläufiger
 Rotation), Polrichtung als RA/Dec in ICRF (J2000.0) und Quelle. Perioden stammen aus den Horizons-Datenblättern,
 Polrichtungen aus IAU WGCCRE 2015. `rotationAxisEcliptic()` rechnet den Pol in Ekliptik J2000 um,
-`rotationNodeEcliptic()` liefert den Knoten des Äquators (Nullrichtung für W₀), `spinAngleRad()` den Drehwinkel
-und `primeMeridianAngleRad()` den Meridianwinkel W = W₀ + Eigenrotation. W₀ (`w0Deg`) ist für Sonne, Planeten, Pluto und Mond
+`rotationNodeEcliptic()` liefert den Knoten des Äquators (Nullrichtung für W₀), `spinAxisEcliptic()` die Drehachse
+(bei rückläufiger Rotation entgegen der Polrichtung), `axialTiltRad()` die Achsneigung zur Ekliptik, `spinAngleRad()`
+den Drehwinkel und `primeMeridianAngleRad()` den Meridianwinkel W = W₀ + Eigenrotation. W₀ (`w0Deg`) ist für Sonne, Planeten, Pluto und Mond
 gesetzt (IAU WGCCRE 2015), bei Ceres fehlt der Wert. Die Phase ist bei J2000.0 null. Die Rotation hat keinen Einfluss auf die Dynamik.
+
+**Neigungen.** `axialTiltRad(id)` liefert den Winkel zwischen Drehachse und Ekliptik-Normale (Erde ≈ 23,44°,
+Venus und Uranus über 90°, da rückläufig). `orbitInclinations()` liefert die Bahnneigung aus dem aktuellen
+Relativzustand (Drehimpuls des Relativorbits gegen die Bezugsebene). Bezugsebene: Planeten, Zwergplaneten und der
+Erdmond gegen die Ekliptik, andere Monde gegen den Äquator ihres Eltern-Körpers (übliche Angabe). Das ist eine
+Momentaufnahme: Bei Monden mit Bahnstörungen (z. B. Mond) schwankt der Wert, und Präzession ist nicht enthalten.
 
 Modellgrenze: Die Polrichtung gilt fest für J2000.0. Präzession und Nutation sind nicht modelliert (bei der Erde
 etwa 1,4° je Jahrhundert), und die Periode ist konstant. Nur der Winkel um die Achse folgt der Zeit seit J2000.0.
