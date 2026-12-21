@@ -1,68 +1,98 @@
 import * as THREE from 'three';
-import { celestialAxesScene } from '../simulation/sky';
+import {
+  constellationDirection,
+  equatorialDirectionScene,
+  starBrightness,
+  starPointSize,
+  type ConstellationRecord,
+  type StarRecord,
+} from '../simulation/sky';
 
 const SKY_RADIUS = 100000;
-const SKY_SEGMENTS = 64;
-export const SKY_TEXTURE_URL =
-  'https://raw.githubusercontent.com/jeromeetienne/threex.planets/master/images/galaxy_starfield.png';
+const SKY_LABEL_RADIUS = SKY_RADIUS * 0.9;
 
-export function createStarfield(count: number): THREE.Points {
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
+const STAR_VERTEX_SHADER = `
+attribute float size;
+attribute float brightness;
+uniform float pixelRatio;
+varying float vBrightness;
+void main() {
+  vBrightness = brightness;
+  gl_PointSize = size * pixelRatio;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
 
-  for (let i = 0; i < count; i++) {
-    const u = Math.random() * 2 - 1;
-    const theta = Math.random() * Math.PI * 2;
-    const s = Math.sqrt(1 - u * u);
-    positions[i * 3] = s * Math.cos(theta) * SKY_RADIUS;
-    positions[i * 3 + 1] = u * SKY_RADIUS;
-    positions[i * 3 + 2] = s * Math.sin(theta) * SKY_RADIUS;
+const STAR_FRAGMENT_SHADER = `
+varying float vBrightness;
+void main() {
+  float d = length(gl_PointCoord - vec2(0.5));
+  float core = 1.0 - smoothstep(0.0, 0.12, d);
+  float halo = (1.0 - smoothstep(0.12, 0.5, d)) * 0.5;
+  float alpha = (core + halo) * vBrightness;
+  gl_FragColor = vec4(vec3(0.9, 0.93, 1.0), min(alpha, 1.0));
+}
+`;
 
-    const brightness = 0.08 + 0.92 * Math.random() ** 3;
-    colors[i * 3] = brightness;
-    colors[i * 3 + 1] = brightness;
-    colors[i * 3 + 2] = brightness * (0.9 + Math.random() * 0.1);
-  }
+/** Sterne auf der Himmelskugel. Die Punktgröße ist in Pixeln, die Form wird im Shader weich gezeichnet. */
+export function createStarfield(stars: readonly StarRecord[], pixelRatio: number): THREE.Points {
+  const positions = new Float32Array(stars.length * 3);
+  const sizes = new Float32Array(stars.length);
+  const brightnesses = new Float32Array(stars.length);
+
+  stars.forEach(([ra, dec, mag], i) => {
+    const d = equatorialDirectionScene(ra, dec);
+    positions[i * 3] = d.x * SKY_RADIUS;
+    positions[i * 3 + 1] = d.y * SKY_RADIUS;
+    positions[i * 3 + 2] = d.z * SKY_RADIUS;
+    sizes[i] = starPointSize(mag);
+    brightnesses[i] = starBrightness(mag);
+  });
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('brightness', new THREE.BufferAttribute(brightnesses, 1));
 
-  const material = new THREE.PointsMaterial({
-    size: 1.5,
-    sizeAttenuation: false,
-    vertexColors: true,
+  const material = new THREE.ShaderMaterial({
+    vertexShader: STAR_VERTEX_SHADER,
+    fragmentShader: STAR_FRAGMENT_SHADER,
+    uniforms: { pixelRatio: { value: pixelRatio } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
 
   return new THREE.Points(geometry, material);
 }
 
-/**
- * Himmelskugel mit äquirektangularer Sternkarte, im Äquatorsystem ausgerichtet: oben ist der Himmelsnordpol,
- * u = 0 liegt am Frühlingspunkt. Die Kugel liegt innen, ihre Rückseiten sind sichtbar, damit die Kamera
- * aus jeder Richtung hineinschaut. Ohne Depth-Schreiben bleibt sie hinter allem.
- */
-export function createSkyDome(url: string): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(SKY_RADIUS, SKY_SEGMENTS, SKY_SEGMENTS / 2);
-  const { pole, equinox } = celestialAxesScene();
-  const colX = new THREE.Vector3(-equinox.x, -equinox.y, -equinox.z);
-  const colY = new THREE.Vector3(pole.x, pole.y, pole.z);
-  const colZ = new THREE.Vector3().crossVectors(colX, colY);
-  const orientation = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(colX, colY, colZ));
-  const material = new THREE.MeshBasicMaterial({
-    side: THREE.BackSide,
+/** Linien aller Sternbilder als Liniensegmente auf der Himmelskugel. */
+export function createConstellationLines(constellations: readonly ConstellationRecord[]): THREE.LineSegments {
+  const positions: number[] = [];
+  for (const { lines } of constellations) {
+    for (const line of lines) {
+      for (let i = 1; i < line.length; i++) {
+        for (const [ra, dec] of [line[i - 1], line[i]]) {
+          const d = equatorialDirectionScene(ra, dec);
+          positions.push(d.x * SKY_RADIUS, d.y * SKY_RADIUS, d.z * SKY_RADIUS);
+        }
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const material = new THREE.LineBasicMaterial({
+    color: 0xc8b464,
+    transparent: true,
+    opacity: 0.18,
     depthWrite: false,
-    color: 0xffffff,
   });
-  const loader = new THREE.TextureLoader();
-  loader.setCrossOrigin('anonymous');
-  loader.load(url, (map) => {
-    map.colorSpace = THREE.SRGBColorSpace;
-    material.map = map;
-    material.needsUpdate = true;
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.quaternion.copy(orientation);
-  mesh.renderOrder = -1;
-  return mesh;
+  return new THREE.LineSegments(geometry, material);
+}
+
+/** Position des Sternbild-Namens auf der Himmelskugel, knapp innerhalb des Radius. */
+export function constellationLabelPosition(constellation: ConstellationRecord): THREE.Vector3 {
+  const d = constellationDirection(constellation.lines);
+  return new THREE.Vector3(d.x, d.y, d.z).multiplyScalar(SKY_LABEL_RADIUS);
 }

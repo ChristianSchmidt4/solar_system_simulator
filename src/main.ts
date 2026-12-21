@@ -16,7 +16,8 @@ import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, slider
 import { readSavedState, savedStatesFor, writeSavedState, FORMAT_VERSION } from './simulation/persistence';
 import type { SavedBody, SavedState } from './simulation/persistence';
 import { readViewQuery, writeViewQuery } from './simulation/viewQuery';
-import { SKY_TEXTURE_URL, createSkyDome, createStarfield } from './scene/starfield';
+import { constellationLabelPosition, createConstellationLines, createStarfield } from './scene/starfield';
+import type { ConstellationRecord, StarRecord } from './simulation/sky';
 import { SolarSystem } from './scene/solarSystem';
 import { EclipticGrid } from './scene/eclipticGrid';
 import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
@@ -90,9 +91,31 @@ appEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000005);
-const starfield = createStarfield(3000);
-const sky = createSkyDome(SKY_TEXTURE_URL);
-scene.add(sky, starfield);
+const starfield = new THREE.Group();
+scene.add(starfield);
+
+const constellationLines = new THREE.Group();
+scene.add(constellationLines);
+const constellationLabels = new Map<string, { label: HTMLDivElement; position: THREE.Vector3 }>();
+
+async function loadSkyCatalog(): Promise<void> {
+  const [stars, constellations] = await Promise.all([
+    fetch(`${import.meta.env.BASE_URL}data/stars.json`).then((r) => r.json() as Promise<StarRecord[]>),
+    fetch(`${import.meta.env.BASE_URL}data/constellations.json`).then(
+      (r) => r.json() as Promise<ConstellationRecord[]>,
+    ),
+  ]);
+  starfield.add(createStarfield(stars, renderer.getPixelRatio()));
+  constellationLines.add(createConstellationLines(constellations));
+  for (const constellation of constellations) {
+    const label = document.createElement('div');
+    label.className = 'label constellation';
+    label.textContent = constellation.name;
+    appEl.appendChild(label);
+    constellationLabels.set(constellation.id, { label, position: constellationLabelPosition(constellation) });
+  }
+  syncConstellations();
+}
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 200000);
 camera.position.set(...DEFAULT_CAMERA_POSITION);
@@ -803,7 +826,10 @@ orbitsToggle.addEventListener('change', () => {
   persistState();
 });
 
-labelsToggle.addEventListener('change', persistState);
+labelsToggle.addEventListener('change', () => {
+  syncConstellations();
+  persistState();
+});
 
 gridToggle.addEventListener('change', () => {
   syncGridVisibility();
@@ -812,7 +838,6 @@ gridToggle.addEventListener('change', () => {
 
 texturesToggle.addEventListener('change', () => {
   syncTextures();
-  syncBackdrop();
   persistState();
 });
 
@@ -858,9 +883,8 @@ function syncTextures(): void {
   solarSystem.setTexturesVisible(texturesToggle.checked);
 }
 
-function syncBackdrop(): void {
-  sky.visible = texturesToggle.checked;
-  starfield.visible = !texturesToggle.checked;
+function syncConstellations(): void {
+  constellationLines.visible = labelsToggle.checked;
 }
 
 schematicToggle.addEventListener('change', () => {
@@ -959,6 +983,13 @@ function updateLabels(): void {
   const visible = labelsToggle.checked;
   const schema = schematicToggle.checked || gestureActive();
   const rect = panelRect(window.innerWidth);
+  for (const { label, position } of constellationLabels.values()) {
+    tmp.copy(position).project(camera);
+    const left = ((tmp.x + 1) / 2) * window.innerWidth;
+    const top = ((-tmp.y + 1) / 2) * window.innerHeight;
+    const onScreen = visible && tmp.z < 1 && !(schema && isInPanel(left, top, rect));
+    placeLabel(label, onScreen, left, top);
+  }
   for (const view of BODIES.map((def) => solarSystem.get(def.id))) {
     const label = labels.get(view.def.id);
     if (label) {
@@ -1128,12 +1159,12 @@ dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
 solarSystem.setStretched(!realSizeToggle.checked);
 syncTextures();
-syncBackdrop();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;
 syncSchematicToggle();
 syncVisibilityUi();
 void startFromSnapshot();
+void loadSkyCatalog();
 window.setInterval(persistState, SAVE_INTERVAL_MS);
 requestAnimationFrame(frame);

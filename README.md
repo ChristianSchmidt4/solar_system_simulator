@@ -148,9 +148,11 @@ tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/
 ## Oberflächentexturen
 
 Die Checkbox „Oberflächentexturen anzeigen“ schaltet alle Karten und Ringtexturen zwischen Bild und Vollfarbe um.
-Der Sternenhimmel wird dabei zwischen einer Sternkarte (Kugel mit `galaxy_starfield.png` aus `threex.planets`) und
-den simulierten Punktsternen umgeschaltet. Die Sternkarte ist im Äquatorsystem J2000.0 ausgerichtet: oben liegt der
-Himmelsnordpol, die Bildmitte der Frühlingspunkt (Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
+Der Sternenhimmel ist keine Textur, sondern wird aus Katalogdaten gezeichnet: 41 410 Sterne bis Helligkeit 8 aus
+dem HYG-Like-Subset von AT-HYG v3.2 (CC BY-SA 4.0, `public/data/stars.json`) sowie 88 Sternbilder mit Linien und
+deutschen Namen aus d3-celestial (BSD-3-Clause, `public/data/constellations.json`). Erzeugt mit `npm run sky`.
+Die Sternbildlinien und -namen hängen an der Checkbox „Namen anzeigen“. Die Sterne sind im Äquatorsystem J2000.0
+eingetragen (oben liegt der Himmelsnordpol, Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
 Der Schalter wird gespeichert; ältere Stände werden verworfen (Format-Version 3).
 
 Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (NASA Blue Marble 2002, Public Domain, 8192×4096,

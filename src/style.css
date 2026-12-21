@@ -31,6 +31,13 @@ body {
   white-space: nowrap;
 }
 
+.label.constellation {
+  color: #d8c888;
+  font-style: italic;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+
 #ui {
   position: fixed;
   top: 16px;
