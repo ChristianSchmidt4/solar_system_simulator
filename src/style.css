@@ -258,6 +258,11 @@ body.ui-collapsed #info {
   color-scheme: dark;
 }
 
+#ui :focus-visible {
+  outline: 2px solid #8fb4ff;
+  outline-offset: 2px;
+}
+
 #ui button:disabled {
   opacity: 0.5;
   cursor: wait;

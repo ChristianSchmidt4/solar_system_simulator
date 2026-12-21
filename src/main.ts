@@ -510,7 +510,7 @@ function setFocus(id: string | null): void {
   persistState();
   syncViewQuery();
   clearDistanceChart();
-  focusNoneButton.textContent = id ? `Fokus lösen: ${findBody(id)?.name ?? id}` : 'Fokus lösen';
+  focusNoneButton.innerHTML = id ? `<u>F</u>okus lösen: ${findBody(id)?.name ?? id}` : '<u>F</u>okus lösen';
   motionEl = null;
   lastMotionText = '';
   for (const [bodyId, button] of selectButtons) button.classList.toggle('active', bodyId === id);
@@ -691,7 +691,7 @@ debugToggle.addEventListener('change', () => {
 
 function setPaused(paused: boolean): void {
   state.paused = paused;
-  pauseButton.textContent = state.paused ? 'Weiter' : 'Pause';
+  pauseButton.innerHTML = state.paused ? 'Weiter (<u>P</u>)' : '<u>P</u>ause';
 }
 
 pauseButton.addEventListener('click', () => {
@@ -704,6 +704,53 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     pauseButton.click();
   }
+});
+
+interface KeyboardShortcut {
+  readonly id: string;
+  readonly key: string;
+  readonly shift?: boolean;
+}
+
+const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
+  { id: 'show-orbits', key: 'b' },
+  { id: 'show-labels', key: 'n' },
+  { id: 'show-grid', key: 't' },
+  { id: 'show-moons', key: 'm' },
+  { id: 'real-size', key: 'g' },
+  { id: 'show-textures', key: 'r' },
+  { id: 'show-debug', key: 'd' },
+  { id: 'pause', key: 'p' },
+  { id: 'reset-state', key: 'z' },
+  { id: 'focus-none', key: 'f' },
+  { id: 'load-horizons', key: 'h' },
+  { id: 'ui-toggle', key: 'u', shift: true },
+];
+
+function describeShortcut(shortcut: KeyboardShortcut): string {
+  return shortcut.shift ? `AltGr+Umschalt+${shortcut.key.toUpperCase()}` : `AltGr+${shortcut.key.toUpperCase()}`;
+}
+
+for (const shortcut of KEYBOARD_SHORTCUTS) {
+  const element = document.getElementById(shortcut.id);
+  if (!element) continue;
+  const hint = `Tastenkürzel: ${describeShortcut(shortcut)}`;
+  element.title = element.title ? `${element.title} · ${hint}` : hint;
+}
+
+function isTextEntry(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) return !['checkbox', 'radio', 'button', 'range'].includes(target.type);
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+}
+
+window.addEventListener('keydown', (event) => {
+  if (!event.getModifierState('AltGraph') || isTextEntry(event.target)) return;
+  const shortcut = KEYBOARD_SHORTCUTS.find((s) => event.code === `Key${s.key.toUpperCase()}` && (s.shift ?? false) === event.shiftKey);
+  if (!shortcut) return;
+  const element = document.getElementById(shortcut.id);
+  if (!element) return;
+  event.preventDefault();
+  element.click();
 });
 
 window.addEventListener('resize', () => {

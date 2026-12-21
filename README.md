@@ -71,6 +71,20 @@ Danach die im Terminal angezeigte URL (standardmäßig `http://localhost:5173`) 
 | Klick in der Körperliste | Körper fokussieren (▸ klappt Monde auf) |
 | Strg + Klick in der Körperliste | Körper als Beobachter setzen (Kamera fliegt mit, Körper wird ausgeblendet) |
 | Leertaste              | Pause umschalten                |
+| Tab / Umschalt+Tab     | Zwischen Schaltern, Checkboxen und Reglern wechseln |
+| Leertaste / Enter      | Fokussierten Schalter oder Checkbox betätigen |
+| AltGr+B                | Bahnen anzeigen umschalten      |
+| AltGr+N                | Namen anzeigen umschalten       |
+| AltGr+T                | Ekliptik-Raster umschalten      |
+| AltGr+M                | Monde anzeigen umschalten       |
+| AltGr+G                | Originalgröße umschalten        |
+| AltGr+R                | Oberflächentexturen umschalten  |
+| AltGr+D                | Debug-Modus umschalten          |
+| AltGr+P                | Pause umschalten                |
+| AltGr+Z                | Zurücksetzen                    |
+| AltGr+F                | Fokus lösen                     |
+| AltGr+H                | Von JPL Horizons laden (nur Dev-Server) |
+| AltGr+Umschalt+U       | Panel ein-/ausklappen           |
 
 ## Projektstruktur
 

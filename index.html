@@ -21,7 +21,7 @@
       <div id="ui-content">
       <div class="date-row">
         <p id="date" class="date" title="Zeitzone: UTC"></p>
-        <button id="reset-state" class="reset" type="button" title="Datum und Zustand auf den Startzustand (J2000.0) zurücksetzen">Zurücksetzen</button>
+        <button id="reset-state" class="reset" type="button" title="Datum und Zustand auf den Startzustand (J2000.0) zurücksetzen"><u>Z</u>urücksetzen</button>
       </div>
       <label>
         Zeitraffer: <span id="speed-label">1 Tage/s</span>
@@ -34,40 +34,40 @@
       <details id="body-panel" class="panel" open>
         <summary>Himmelskörper</summary>
         <div class="tree-actions">
-          <button id="focus-none" type="button">Fokus lösen</button>
+          <button id="focus-none" type="button"><u>F</u>okus lösen</button>
         </div>
         <ul id="body-list" class="tree" role="tree"></ul>
       </details>
       <label class="check">
-        <input id="show-orbits" type="checkbox" checked /> Bahnen anzeigen
+        <input id="show-orbits" type="checkbox" checked /> <span><u>B</u>ahnen anzeigen</span>
       </label>
       <label class="check">
-        <input id="show-labels" type="checkbox" checked /> Namen anzeigen
+        <input id="show-labels" type="checkbox" checked /> <span><u>N</u>amen anzeigen</span>
       </label>
       <label class="check">
-        <input id="show-grid" type="checkbox" /> Ekliptik-Raster anzeigen
+        <input id="show-grid" type="checkbox" /> <span>Ekliptik-Ras<u>t</u>er anzeigen</span>
       </label>
       <label class="check">
-        <input id="show-moons" type="checkbox" checked /> Monde anzeigen
+        <input id="show-moons" type="checkbox" checked /> <span><u>M</u>onde anzeigen</span>
       </label>
       <label class="check">
-        <input id="real-size" type="checkbox" checked /> Originalgröße (maßstäblich)
+        <input id="real-size" type="checkbox" checked /> <span>Ori<u>g</u>inalgröße (maßstäblich)</span>
       </label>
       <label class="check">
-        <input id="show-textures" type="checkbox" checked /> Oberflächentexturen anzeigen
+        <input id="show-textures" type="checkbox" checked /> <span>Oberflächentextu<u>r</u>en anzeigen</span>
       </label>
-      <button id="pause">Pause</button>
+      <button id="pause"><u>P</u>ause</button>
       <p id="speed-note" class="note"></p>
       <label>
         Daten laden für Datum:
         <input id="load-date" type="date" />
       </label>
-      <button id="load-horizons">Von JPL Horizons laden</button>
+      <button id="load-horizons">Von JPL <u>H</u>orizons laden</button>
       <p id="status" class="note"></p>
       <label class="check">
-        <input id="show-debug" type="checkbox" /> Debug-Modus
+        <input id="show-debug" type="checkbox" /> <span><u>D</u>ebug-Modus</span>
       </label>
-      <p class="hint">Maus: Drehen · Rad: Zoom · Rechtsklick: Verschieben · Klick auf Körper: Fokus · Strg+Klick: Beobachter auf Körper setzen</p>
+      <p class="hint">Maus: Drehen · Rad: Zoom · Rechtsklick: Verschieben · Klick auf Körper: Fokus · Strg+Klick: Beobachter auf Körper setzen · Tastatur: Tab wechselt, Leertaste schaltet um, AltGr+Buchstabe betätigt Schalter (Tooltip zeigt Kürzel)</p>
       </div>
     </div>
     <div id="info"></div>
