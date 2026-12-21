@@ -75,10 +75,11 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
 
 - Bahnlinien sind Spuren der tatsächlich berechneten Positionen (Länge etwa ein Umlauf), keine Ellipsen.
   Nach dem Start oder einem Neuladen wachsen sie erst an.
-- Standardmäßig ist alles maßstäblich (Checkbox „Originalgröße“ an): Radien aus `radiusKm`, Abstände aus der Engine.
-  Kleine Körper bekommen eine kamera-abhängige Mindestgröße (`MIN_APPARENT_RADIUS_RAD`, `displayRadius`).
-- Ohne Originalgröße werden Monde relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt
-  (`displayOffset`) und alle Körper mit `visualRadius` gezeichnet. Das ist gewollt.
+- Alles ist maßstäblich: Abstände aus der Engine, Radien aus `radiusKm`. Ein gemeinsamer Faktor (Slider „Größe“,
+  logarithmisch 0,1 bis 10, Standard 1 = Originalgröße) skaliert alle Körper gleich (`displayRadius`). Abstände
+  bleiben unverändert, damit Verhältnisse wie bei Sonnenfinsternissen stimmen. Die Stellung 1 ist Originalgröße.
+- Körper, deren Kugel unter `POINT_MARKER_MAX_RADIUS_RAD` erschiene, werden als Pixelpunkt gezeichnet (`point` in
+  `SolarSystem`). Die Kugel selbst bleibt maßstäblich.
 - Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera immer auf der Linie Beobachter → Fokus
   (`src/simulation/observerLine.ts`) und schaut auf den Fokus. Drehen und Verschieben sind dann aus. Nur das
   Mausrad ändert den Versatz entlang der Linie (`lineOffset` in `src/main.ts`); die Kamera bewegt sich sonst nur

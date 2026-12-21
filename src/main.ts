@@ -6,7 +6,13 @@ import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
 import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
-import { displayOffset, sceneToKm } from './simulation/layout';
+import {
+  DISPLAY_SCALE_DEFAULT,
+  displayOffset,
+  sceneToKm,
+  scaleFromSliderExponent,
+  sliderExponentFromScale,
+} from './simulation/layout';
 import {
   OBSERVER_CLEARANCE,
   clampLineOffset,
@@ -64,7 +70,8 @@ const bodyListEl = getEl<HTMLUListElement>('body-list');
 const focusNoneButton = getEl<HTMLButtonElement>('focus-none');
 const uiToggleButton = getEl<HTMLButtonElement>('ui-toggle');
 const moonsToggle = getEl<HTMLInputElement>('show-moons');
-const realSizeToggle = getEl<HTMLInputElement>('real-size');
+const scaleInput = getEl<HTMLInputElement>('scale');
+const scaleLabel = getEl<HTMLSpanElement>('scale-label');
 const orbitsToggle = getEl<HTMLInputElement>('show-orbits');
 const labelsToggle = getEl<HTMLInputElement>('show-labels');
 const gridToggle = getEl<HTMLInputElement>('show-grid');
@@ -73,6 +80,7 @@ const debugToggle = getEl<HTMLInputElement>('show-debug');
 const schematicLabel = getEl<HTMLLabelElement>('schematic-label');
 const schematicToggle = getEl<HTMLInputElement>('show-schematic');
 let distanceChart: HTMLCanvasElement | null = null;
+let displayScale = DISPLAY_SCALE_DEFAULT;
 const distanceHistory = new DistanceHistory();
 const pauseButton = getEl<HTMLButtonElement>('pause');
 const statusEl = getEl<HTMLParagraphElement>('status');
@@ -235,7 +243,7 @@ function persistState(): void {
       grid: gridToggle.checked,
       textures: texturesToggle.checked,
       debug: debugToggle.checked,
-      realSize: realSizeToggle.checked,
+      scale: displayScale,
       schematic: schematicToggle.checked,
     },
     hiddenBodyIds: BODIES.filter((def) => !solarSystem.isEnabled(def.id)).map((def) => def.id),
@@ -258,7 +266,7 @@ function applySavedState(saved: SavedState): void {
   setToggle(labelsToggle, saved.display.labels);
   setToggle(gridToggle, saved.display.grid);
   setToggle(texturesToggle, saved.display.textures);
-  setToggle(realSizeToggle, saved.display.realSize ?? true);
+  setScale(saved.display.scale);
   for (const id of saved.hiddenBodyIds) solarSystem.setBodyVisible(id, false);
   syncVisibilityUi();
   if (saved.focusId && solarSystem.isShown(saved.focusId)) setFocus(saved.focusId);
@@ -395,7 +403,7 @@ function resetView(): void {
   setToggle(labelsToggle, true);
   setToggle(gridToggle, false);
   setToggle(texturesToggle, true);
-  setToggle(realSizeToggle, true);
+  setScale(DISPLAY_SCALE_DEFAULT);
   setToggle(debugToggle, false);
   if (!state.observerId) {
     camera.position.set(...DEFAULT_CAMERA_POSITION);
@@ -819,10 +827,22 @@ moonsToggle.addEventListener('change', () => {
   persistState();
 });
 
-realSizeToggle.addEventListener('change', () => {
-  solarSystem.setStretched(!realSizeToggle.checked);
-  persistState();
+function formatScale(scale: number): string {
+  return `${scale.toLocaleString('de-DE', { maximumSignificantDigits: 2 })}×`;
+}
+
+/** Setzt den gemeinsamen Größenfaktor und hält Schieberegler und Anzeige nach. */
+function setScale(scale: number): void {
+  displayScale = scale;
+  scaleInput.value = String(sliderExponentFromScale(scale));
+  solarSystem.setDisplayScale(scale);
+  scaleLabel.textContent = formatScale(scale);
+}
+
+scaleInput.addEventListener('input', () => {
+  setScale(scaleFromSliderExponent(Number(scaleInput.value)));
 });
+scaleInput.addEventListener('change', persistState);
 
 function syncSpeed(): void {
   state.speed = sliderToSpeed(Number(speedInput.value));
@@ -957,7 +977,6 @@ const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
   { id: 'show-labels', key: 'n' },
   { id: 'show-grid', key: 't' },
   { id: 'show-moons', key: 'm' },
-  { id: 'real-size', key: 'g' },
   { id: 'show-textures', key: 'r' },
   { id: 'show-debug', key: 'd' },
   { id: 'show-schematic', key: 's' },
@@ -1196,7 +1215,7 @@ function frame(now: number): void {
 
 dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
-solarSystem.setStretched(!realSizeToggle.checked);
+setScale(displayScale);
 syncTextures();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);

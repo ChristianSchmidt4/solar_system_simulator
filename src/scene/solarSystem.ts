@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SimulationSnapshot, Vec3 } from '../../engine/src/index.js';
 import { BODIES, SUN_ID, type BodyDefinition, type BodyKind } from '../simulation/bodies';
-import { displayOffset, displayRadius, kmToScene, vectorToScene } from '../simulation/layout';
+import { displayOffset, displayRadius, kmToScene, showsPointMarker, vectorToScene } from '../simulation/layout';
 import { Trail, trailAlpha } from '../simulation/trail';
 import { BodyVisibility } from '../simulation/visibility';
 import { createCenterMarker } from './centerMarker';
@@ -25,6 +25,8 @@ export interface BodyView {
   /** Alles, was die Körpergröße trägt (Kugel, Kreuz, Ring, Gitter, Pfeil). Skalierung nach `displayRadius`. */
   shape: THREE.Group;
   mesh: THREE.Mesh;
+  /** Pixelpunkt für Körper, deren Kugel kleiner als wenige Pixel erschiene. Hat keine Größe in der Szene. */
+  point: THREE.Points;
   marker: THREE.LineSegments;
   ring?: THREE.Mesh;
   arrow: MotionArrow;
@@ -54,7 +56,7 @@ export class SolarSystem {
   private arrowsVisible = false;
   private rotationsVisible = false;
   private texturesVisible = true;
-  private stretched = false;
+  private displayScale = 1;
   private observedId: string | null = null;
   private focusedId: string | null = null;
   private trailTime = Number.NaN;
@@ -90,10 +92,12 @@ export class SolarSystem {
       shape.add(arrow.object);
       const rotation = def.rotation ? new RotationView(def) : undefined;
       if (rotation) shape.add(rotation.object);
+      const point = createPointMarker(def);
+      group.add(point);
       group.add(shape);
       parent.add(group);
 
-      this.views.set(def.id, { def, group, shape, mesh, marker, ring, arrow, rotation, surface, skin, ringSkin });
+      this.views.set(def.id, { def, group, shape, mesh, point, marker, ring, arrow, rotation, surface, skin, ringSkin });
       this.meshes.push(mesh);
     }
   }
@@ -180,17 +184,19 @@ export class SolarSystem {
     return view;
   }
 
-  /** Gestreckter Modus: Monde und Körper vergrößert. Aus: alles maßstäblich, nur kleine Körper bleiben mindestens sichtbar. */
-  setStretched(stretched: boolean): void {
-    this.stretched = stretched;
+  /** Gemeinsamer Größenfaktor aller Körper; 1 = Originalgröße. */
+  setDisplayScale(scale: number): void {
+    this.displayScale = scale;
   }
 
-  /** Skaliert jeden Körper auf seinen Darstellungsradius. Maßstäblich hängt die Mindestgröße vom Kameraabstand ab. */
+  /** Skaliert jeden Körper auf seinen Darstellungsradius. Kleine Körper werden als Punkt gezeichnet, die Kugel bleibt maßstäblich. */
   updateScale(camera: THREE.Vector3): void {
     for (const view of this.views.values()) {
       view.group.getWorldPosition(worldPosition);
-      const radius = displayRadius(view.def, this.stretched, worldPosition.distanceTo(camera));
+      const distance = worldPosition.distanceTo(camera);
+      const radius = displayRadius(view.def, this.displayScale);
       view.shape.scale.setScalar(radius / view.def.visualRadius);
+      view.point.visible = showsPointMarker(radius, distance) && view.group.visible && view.mesh.visible;
     }
   }
 
@@ -222,9 +228,7 @@ export class SolarSystem {
         y: body.position.y - parentState.position.y,
         z: body.position.z - parentState.position.z,
       };
-      const parentIsSun = parentState.id === SUN_ID;
-      const parentRadius = this.stretched && !parentIsSun ? this.get(parentState.id).def.visualRadius : undefined;
-      const offset = displayOffset(relative, parentRadius);
+      const offset = displayOffset(relative);
       view.group.position.set(offset.x, offset.y, offset.z);
 
       if (recordTrails) this.recordTrail(view, periods.get(view.def.id), elapsed);
@@ -367,6 +371,17 @@ export class SolarSystem {
 const worldPosition = new THREE.Vector3();
 const RING_PLAIN_COLOR = 0xc8b98a;
 const RING_PLAIN_OPACITY = 0.6;
+
+const POINT_SIZE_PX = 3;
+
+function createPointMarker(def: BodyDefinition): THREE.Points {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  const material = new THREE.PointsMaterial({ color: def.color, size: POINT_SIZE_PX, sizeAttenuation: false });
+  const points = new THREE.Points(geometry, material);
+  points.visible = false;
+  return points;
+}
 
 function createBodyMesh(def: BodyDefinition): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(def.visualRadius, 48, 32);

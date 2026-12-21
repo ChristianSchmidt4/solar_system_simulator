@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { ASTRONOMICAL_UNIT_KM } from '../engine/src/index.js';
 import {
   AU_SCALE,
-  MIN_APPARENT_RADIUS_RAD,
-  SATELLITE_MIN_CLEARANCE,
+  DISPLAY_SCALE_MAX,
+  DISPLAY_SCALE_MIN,
   displayOffset,
   displayRadius,
   kmToScene,
+  scaleFromSliderExponent,
   sceneToKm,
+  sliderExponentFromScale,
+  snapScaleExponent,
   vectorToScene,
 } from '../src/simulation/layout';
 
@@ -20,31 +23,47 @@ describe('kmToScene', () => {
 describe('displayRadius', () => {
   const sun = { visualRadius: 2.5, radiusKm: 695700 };
   const earth = { visualRadius: 0.42, radiusKm: 6371.01 };
-  const farAway = 1e6;
+  const moon = { visualRadius: 0.12, radiusKm: 1737.4 };
 
-  it('liefert im gestreckten Modus immer den Darstellungsradius', () => {
-    expect(displayRadius(earth, true, farAway)).toBe(0.42);
+  it('liefert bei Faktor 1 den Katalogradius in Szenen-Einheiten', () => {
+    expect(displayRadius(sun, 1)).toBeCloseTo(kmToScene(695700), 12);
+    expect(displayRadius(earth, 1)).toBeCloseTo(kmToScene(6371.01), 12);
   });
 
-  it('liefert im maßstäblichen Modus den Katalogradius, wenn er groß genug ist', () => {
-    expect(displayRadius(sun, false, 100)).toBeCloseTo(kmToScene(695700), 12);
+  it('skaliert jeden Körper mit demselben Faktor', () => {
+    expect(displayRadius(earth, 10)).toBeCloseTo(10 * displayRadius(earth, 1), 12);
+    expect(displayRadius(sun, 0.1)).toBeCloseTo(0.1 * displayRadius(sun, 1), 12);
   });
 
-  it('hebt kleine Körper auf den Mindestwinkel an', () => {
-    const distance = 100;
-    expect(displayRadius(earth, false, distance)).toBeCloseTo(distance * MIN_APPARENT_RADIUS_RAD, 12);
+  it('behält das Größenverhältnis zwischen Körpern bei jedem Faktor', () => {
+    for (const scale of [0.1, 1, 10]) {
+      expect(displayRadius(sun, scale) / displayRadius(moon, scale)).toBeCloseTo(695700 / 1737.4, 6);
+    }
   });
 
   it('fällt ohne Katalogradius auf den Darstellungsradius zurück', () => {
-    expect(displayRadius({ visualRadius: 0.05 }, false, 100)).toBe(0.05);
+    expect(displayRadius({ visualRadius: 0.05 }, 2)).toBeCloseTo(0.1, 12);
+  });
+});
+
+describe('Größenfaktor am Schieberegler', () => {
+  it('rastet nahe 1 auf Originalgröße ein', () => {
+    expect(scaleFromSliderExponent(0.01)).toBe(1);
+    expect(scaleFromSliderExponent(-0.01)).toBe(1);
   });
 
-  it('hält die Sonne größer als Erde und Mond, auch wenn der Mindestwinkel greift', () => {
-    const moon = { visualRadius: 0.12, radiusKm: 1737.4 };
-    const sceneDistance = 100;
-    const sunR = displayRadius(sun, false, sceneDistance);
-    expect(sunR).toBeGreaterThan(displayRadius(earth, false, sceneDistance));
-    expect(sunR).toBeGreaterThan(displayRadius(moon, false, sceneDistance));
+  it('bildet den Regler logarithmisch auf 0,1 bis 10 ab', () => {
+    expect(scaleFromSliderExponent(-1)).toBeCloseTo(DISPLAY_SCALE_MIN, 12);
+    expect(scaleFromSliderExponent(1)).toBeCloseTo(DISPLAY_SCALE_MAX, 12);
+    expect(scaleFromSliderExponent(0.5)).toBeCloseTo(Math.sqrt(10), 12);
+  });
+
+  it('kehrt die Umrechnung um', () => {
+    expect(sliderExponentFromScale(scaleFromSliderExponent(0.37))).toBeCloseTo(0.37, 12);
+  });
+
+  it('lässt Werte außerhalb des Rasters unverändert', () => {
+    expect(snapScaleExponent(0.5)).toBe(0.5);
   });
 });
 
@@ -88,21 +107,15 @@ describe('displayOffset', () => {
     expect(o.z).toBeCloseTo(-AU_SCALE, 9);
   });
 
-  it('behält bei Monden die Richtung bei und hält Mindestabstand zum Planeten', () => {
-    const rel = { x: 384400, y: 0, z: 0 };
-    const o = displayOffset(rel, 0.42);
-    expect(o.y).toBeCloseTo(0, 9);
-    expect(o.z).toBeCloseTo(0, 9);
-    expect(o.x).toBeGreaterThan(0.42 * SATELLITE_MIN_CLEARANCE);
-  });
-
-  it('erhält die Abstandsreihenfolge der Monde', () => {
-    const near = Math.hypot(...Object.values(displayOffset({ x: 100000, y: 0, z: 0 }, 1)));
-    const far = Math.hypot(...Object.values(displayOffset({ x: 400000, y: 0, z: 0 }, 1)));
-    expect(far).toBeGreaterThan(near);
+  it('setzt Monde auf ihre echte Entfernung vom Planeten', () => {
+    const o = displayOffset({ x: 384400, y: 0, z: 0 });
+    expect(Math.hypot(o.x, o.y, o.z)).toBeCloseTo(kmToScene(384400), 12);
   });
 
   it('liefert Null bei Abstand 0', () => {
-    expect(displayOffset({ x: 0, y: 0, z: 0 }, 1)).toEqual({ x: 0, y: 0, z: 0 });
+    const o = displayOffset({ x: 0, y: 0, z: 0 });
+    expect(o.x).toBeCloseTo(0, 12);
+    expect(o.y).toBeCloseTo(0, 12);
+    expect(o.z).toBeCloseTo(0, 12);
   });
 });

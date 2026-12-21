@@ -20,7 +20,7 @@ function sample(overrides: Partial<SavedState> = {}): SavedState {
     speedExponent: 1.5,
     fov: 35,
     paused: true,
-    display: { orbits: false, labels: true, grid: true, textures: false, debug: false },
+    display: { orbits: false, labels: true, grid: true, textures: false, debug: false, scale: 0.5 },
     hiddenBodyIds: ['501'],
     focusId: '399',
     observerId: null,
@@ -56,9 +56,17 @@ describe('parseSavedState', () => {
     expect(parseSavedState({ ...sample(), display })).toBeNull();
   });
 
-  it('übernimmt Stände ohne Originalgröße-Schalter als maßstäblich', () => {
-    const { realSize: _ignored, ...display } = sample().display;
-    expect(parseSavedState({ ...sample(), display })).not.toBeNull();
+  it('übernimmt Stände der Vorgängerversion mit Originalgröße als Faktor 1', () => {
+    const { scale: _ignored, ...display } = sample().display;
+    const legacy = { ...sample(), version: 3, display: { ...display, realSize: false } };
+    expect(parseSavedState(legacy)?.display.scale).toBe(1);
+    expect(parseSavedState(legacy)?.display).not.toHaveProperty('realSize');
+  });
+
+  it('weist einen Größenfaktor außerhalb von 0,1 bis 10 zurück', () => {
+    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: 0.05 } })).toBeNull();
+    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: 11 } })).toBeNull();
+    expect(parseSavedState({ ...sample(), display: { ...sample().display, scale: Number.NaN } })).toBeNull();
   });
 
   it('weist fehlerhafte Felder zurück', () => {
