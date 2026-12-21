@@ -33,12 +33,12 @@ export function equatorialDirectionScene(raDeg: number, decDeg: number): Vec3 {
 
 /** Punktgröße in ganzen CSS-Pixeln: helle Sterne größer, schwache mindestens 2 Pixel. */
 export function starPointSize(mag: number): number {
-  return Math.round(Math.min(9, Math.max(2, 6.5 - 0.7 * mag)));
+  return Math.round(Math.min(7, Math.max(2, 5.8 - 0.6 * mag)));
 }
 
 /** Helligkeit 0…1 der Punktdarstellung; schwache Sterne bleiben sichtbar. */
 export function starBrightness(mag: number): number {
-  return Math.min(1, Math.max(0.45, 1.1 - mag / 9));
+  return Math.min(0.9, Math.max(0.35, 0.9 - mag / 12));
 }
 
 /** Mittelpunkt eines Sternbilds als Richtung auf der Himmelskugel (Einheitsvektor). */

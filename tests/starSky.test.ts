@@ -48,9 +48,9 @@ describe('starPointSize und starBrightness', () => {
   it('bleiben in ihren Grenzen', () => {
     for (const mag of [-27, -1.46, 0, 6.5, 12]) {
       expect(starPointSize(mag)).toBeGreaterThanOrEqual(2);
-      expect(starPointSize(mag)).toBeLessThanOrEqual(9);
-      expect(starBrightness(mag)).toBeGreaterThanOrEqual(0.45);
-      expect(starBrightness(mag)).toBeLessThanOrEqual(1);
+      expect(starPointSize(mag)).toBeLessThanOrEqual(7);
+      expect(starBrightness(mag)).toBeGreaterThanOrEqual(0.35);
+      expect(starBrightness(mag)).toBeLessThanOrEqual(0.9);
     }
   });
 });
