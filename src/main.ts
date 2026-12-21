@@ -1095,6 +1095,11 @@ function frame(now: number): void {
   );
   const schemaShown = schematicToggle.checked || gestureActive();
   if (schemaShown) {
+    const schemaCenter = state.observerId
+      ? solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3())
+      : new THREE.Vector3();
+    schematicCamera.position.x = schemaCenter.x;
+    schematicCamera.position.z = schemaCenter.z;
     schematic.update({
       bodies: BODIES.map((def) => ({
         id: def.id,
