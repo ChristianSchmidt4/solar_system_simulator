@@ -9,11 +9,14 @@
     <link rel="icon" type="image/svg+xml" href="/solar_system_simulator/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script type="module" crossorigin src="/solar_system_simulator/assets/index-Bsr2twZQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-DVYQ3TAR.css">
+    <script type="module" crossorigin src="/solar_system_simulator/assets/index-Cj9c_n85.js"></script>
+    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-DuZpGKz1.css">
   </head>
   <body>
     <div id="app"></div>
+    <div id="schematic-frame" hidden>
+      <input id="schematic-zoom" type="range" min="0" max="1" step="0.001" value="0.4" aria-label="Zoom der Schema-Ansicht" title="Zoom der Schema-Ansicht" />
+    </div>
     <div id="ui">
       <div class="ui-header">
         <h1>Sonnensystem</h1>
@@ -67,6 +70,9 @@
       <p id="status" class="note"></p>
       <label class="check">
         <input id="show-debug" type="checkbox" /> <span><u>D</u>ebug-Modus</span>
+      </label>
+      <label id="schematic-label" class="check" hidden>
+        <input id="show-schematic" type="checkbox" disabled /> <span><u>S</u>chema-Ansicht anzeigen</span>
       </label>
       <p class="hint">Maus: Drehen · Rad: Zoom · Rechtsklick: Verschieben · Klick auf Körper: Fokus · Strg+Klick: Beobachter auf Körper setzen · Tastatur: Tab wechselt, Leertaste schaltet um, AltGr+Buchstabe betätigt Schalter (Tooltip zeigt Kürzel)</p>
       </div>
