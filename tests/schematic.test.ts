@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ASTRONOMICAL_UNIT_KM } from '../engine/src/index.js';
+import { AU_SCALE } from '../src/simulation/layout';
 import {
   MIN_SCHEMATIC_RADIUS_PX,
   PANEL_MARGIN_PX,
@@ -6,6 +8,7 @@ import {
   SCHEMATIC_MAX_HALF_EXTENT,
   SCHEMATIC_MIN_HALF_EXTENT,
   fadeAlpha,
+  formatSchematicScale,
   frustumEdges,
   halfExtentFromSlider,
   horizontalHalfAngle,
@@ -15,6 +18,28 @@ import {
   schematicRadius,
   sliderFromHalfExtent,
 } from '../src/simulation/schematic';
+
+describe('formatSchematicScale', () => {
+  it('nennt die Gesamtbreite des Quadrats in km mit Zehnerpotenz in 3er-Schritten', () => {
+    expect(formatSchematicScale(5500)).toBe('Breite 16,46 · 10⁹ km');
+  });
+
+  it('zeigt die engste Stufe in Millionen km', () => {
+    expect(formatSchematicScale(SCHEMATIC_MIN_HALF_EXTENT)).toMatch(/^Breite 1,00 · 10⁶ km$/);
+  });
+});
+
+describe('Zoombereich', () => {
+  it('passt den Erde-Mond-Abstand (384.400 km) in das engste Fenster', () => {
+    const widthKm = ((2 * SCHEMATIC_MIN_HALF_EXTENT) / AU_SCALE) * ASTRONOMICAL_UNIT_KM;
+    expect(widthKm).toBeGreaterThan(2 * 384_400);
+  });
+
+  it('zeigt im weitesten Fenster alle Körper bis Neptun (ca. 30 AU) und Pluto (ca. 49 AU)', () => {
+    const widthAu = (2 * SCHEMATIC_MAX_HALF_EXTENT) / AU_SCALE;
+    expect(widthAu / 2).toBeGreaterThan(50);
+  });
+});
 
 describe('Zoom-Schieber', () => {
   it('reicht von der größten bis zur kleinsten Ausdehnung, rechts ist näher heran', () => {

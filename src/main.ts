@@ -7,7 +7,16 @@ import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
 import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import { displayOffset, sceneToKm } from './simulation/layout';
-import { OBSERVER_CLEARANCE, cameraOnObserverLine, initialFocusDistance } from './simulation/observerLine';
+import {
+  OBSERVER_CLEARANCE,
+  clampLineOffset,
+  eyeOnObserverLine,
+  lineOffsetOf,
+  observerLineDirection,
+  observerLineLength,
+  startLineOffset,
+  zoomLineOffset,
+} from './simulation/observerLine';
 import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
 import { SimulationRunner } from './simulation/runner';
@@ -24,6 +33,7 @@ import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
 import {
   PANEL_SIZE_PX,
   SCHEMATIC_HALF_EXTENT,
+  formatSchematicScale,
   halfExtentFromSlider,
   isInPanel,
   panelRect,
@@ -149,6 +159,7 @@ schematicCamera.lookAt(0, 0, 0);
 const schematicRaycaster = new THREE.Raycaster();
 schematicRaycaster.layers.set(SCHEMATIC_LAYER);
 const schematicZoomInput = getEl<HTMLInputElement>('schematic-zoom');
+const schematicScaleEl = getEl<HTMLDivElement>('schematic-scale');
 let schematicHalfExtent = SCHEMATIC_HALF_EXTENT;
 setSchematicZoom(SCHEMATIC_HALF_EXTENT);
 schematicZoomInput.value = String(sliderFromHalfExtent(SCHEMATIC_HALF_EXTENT));
@@ -164,6 +175,7 @@ function setSchematicZoom(halfExtent: number): void {
   schematicCamera.top = halfExtent;
   schematicCamera.bottom = -halfExtent;
   schematicCamera.updateProjectionMatrix();
+  schematicScaleEl.textContent = formatSchematicScale(halfExtent);
 }
 let rotating = false;
 let panning = false;
@@ -253,6 +265,11 @@ function applySavedState(saved: SavedState): void {
   if (saved.observerId && solarSystem.isShown(saved.observerId)) setObserver(saved.observerId);
   camera.position.set(...saved.cameraPosition);
   controls.target.set(...saved.cameraTarget);
+  const line = observerLine();
+  if (line) {
+    const direction = observerLineDirection(line.observer, line.focus);
+    if (direction) lineOffset = lineOffsetOf(camera.position, line.observer, direction);
+  }
   controls.update();
   setToggle(debugToggle, saved.display.debug);
   schematicToggle.checked = saved.display.schematic ?? false;
@@ -525,7 +542,8 @@ for (const type of ['pointerup', 'pointercancel']) {
 
 renderer.domElement.addEventListener(
   'wheel',
-  () => {
+  (event) => {
+    if (observerLine()) zoomOnObserverLine(event.deltaY);
     zooming = true;
     window.clearTimeout(zoomTimer);
     zoomTimer = window.setTimeout(() => {
@@ -585,15 +603,22 @@ function observerLine(): ObserverLine | null {
   };
 }
 
-/** Anfangsposition: Beobachter + Radius + 1 auf der Linie zum Fokus; ohne Linie in der bisherigen Blickrichtung. */
+/** Versatz der Kamera entlang der Linie vom Beobachter aus, negativ zwischen Beobachter und Fokus. Nur Start und Mausrad ändern ihn. */
+let lineOffset = 0;
+
+/** Anfangsposition: Beobachter + Radius + 1 km auf der Linie zum Fokus; ohne Linie in der bisherigen Blickrichtung. */
 function placeCameraAtObserver(): void {
   if (!state.observerId) return;
   const observer = solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3());
   const radius = renderedRadius(state.observerId);
   const line = observerLine();
   if (line) {
-    const eye = cameraOnObserverLine(line.observer, line.focus, initialFocusDistance(line.observer, line.focus, radius));
-    if (eye) camera.position.set(eye.x, eye.y, eye.z);
+    lineOffset = startLineOffset(radius);
+    const direction = observerLineDirection(line.observer, line.focus);
+    if (direction) {
+      const eye = eyeOnObserverLine(line.observer, direction, lineOffset);
+      camera.position.set(eye.x, eye.y, eye.z);
+    }
     controls.target.copy(line.focus);
   } else {
     const view = camera.position.clone().sub(observer);
@@ -611,12 +636,23 @@ function startObserving(id: string): void {
   placeCameraAtObserver();
 }
 
-/** Richtung und Position der Kamera auf der Blicklinie; Zoom fährt nur entlang der Linie, nicht hinter den Fokus. */
-function constrainToObserverLine(line: ObserverLine): void {
-  const toObserver = line.observer.clone().sub(line.focus).normalize();
-  const along = camera.position.clone().sub(line.focus).dot(toObserver);
-  const eye = cameraOnObserverLine(line.observer, line.focus, Math.max(along, controls.minDistance));
-  if (eye) camera.position.set(eye.x, eye.y, eye.z);
+/** Setzt die Kamera auf die Linie Beobachter → Fokus. Der Versatz bleibt, nur die Linie bewegt sich mit den Körpern. */
+function placeEyeOnLine(line: ObserverLine): void {
+  const direction = observerLineDirection(line.observer, line.focus);
+  if (!direction) return;
+  const length = observerLineLength(line.observer, line.focus);
+  lineOffset = clampLineOffset(lineOffset, length, controls.maxDistance);
+  const eye = eyeOnObserverLine(line.observer, direction, lineOffset);
+  camera.position.set(eye.x, eye.y, eye.z);
+}
+
+/** Mausrad auf der Linie: ändert nur den Versatz, wie OrbitControls den Zoom. */
+function zoomOnObserverLine(deltaY: number): void {
+  const line = observerLine();
+  if (!line) return;
+  const length = observerLineLength(line.observer, line.focus);
+  const focusRadius = renderedRadius(line.focusId);
+  lineOffset = zoomLineOffset(lineOffset, length, deltaY, focusRadius, controls.maxDistance, controls.zoomSpeed);
 }
 
 function setObserver(id: string | null): void {
@@ -1098,6 +1134,8 @@ function frame(now: number): void {
   const line = observerLine();
   controls.enableRotate = !line;
   controls.enablePan = !line;
+  controls.enableZoom = !line;
+  controls.enableDamping = !line;
   controls.minDistance = line
     ? renderedRadius(line.focusId)
     : state.observerId
@@ -1106,7 +1144,7 @@ function frame(now: number): void {
   if (line) {
     lastObserverPosition = null;
     controls.target.copy(line.focus);
-    constrainToObserverLine(line);
+    placeEyeOnLine(line);
   } else {
     followObserver();
     if (state.focusId) {

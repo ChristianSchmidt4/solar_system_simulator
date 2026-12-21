@@ -316,6 +316,16 @@ body.ui-collapsed #info {
   display: none;
 }
 
+.schematic-scale {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 11px;
+  color: rgba(220, 230, 255, 0.85);
+  pointer-events: none;
+  text-shadow: 0 0 3px #000;
+}
+
 #schematic-zoom {
   position: absolute;
   top: 8px;

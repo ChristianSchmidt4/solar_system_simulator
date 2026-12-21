@@ -79,8 +79,11 @@ Vor jeder Übergabe müssen `npm run typecheck` und `npm test` fehlerfrei sein.
   Kleine Körper bekommen eine kamera-abhängige Mindestgröße (`MIN_APPARENT_RADIUS_RAD`, `displayRadius`).
 - Ohne Originalgröße werden Monde relativ zu ihrem Planeten mit gestrecktem Abstand dargestellt
   (`displayOffset`) und alle Körper mit `visualRadius` gezeichnet. Das ist gewollt.
-- Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera auf der Linie Beobachter → Fokus
-  (`src/simulation/observerLine.ts`). Drehen und Verschieben sind dann aus, der Zoom fährt entlang der Linie.
+- Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera immer auf der Linie Beobachter → Fokus
+  (`src/simulation/observerLine.ts`) und schaut auf den Fokus. Drehen und Verschieben sind dann aus. Nur das
+  Mausrad ändert den Versatz entlang der Linie (`lineOffset` in `src/main.ts`); die Kamera bewegt sich sonst nur
+  mit den Körpern mit. Zwischen Beobachter und Fokus und darüber hinaus ist alles erlaubt, bis zum Fokus.
+  Start: Beobachter-Radius + 1 km vor dem Beobachter, zum Fokus hin (`startLineOffset`).
 - Der fokussierte Körper zeigt keine Bahnspur (`setFocused` in `SolarSystem`).
 - Die Schema-Ansicht (Checkbox nur mit Debug-Modus) ist ein eigenes Fenster oben mittig. Es rendert mit einer
   orthografischen Kamera von oben und nur Layer `SCHEMATIC_LAYER` (1), die 3D-Ansicht bleibt unverändert. Sichtkegel,

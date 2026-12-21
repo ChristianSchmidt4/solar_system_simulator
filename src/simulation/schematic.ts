@@ -1,8 +1,18 @@
+import { ASTRONOMICAL_UNIT_KM } from '../../engine/src/index.js';
 import type { Vec3 } from '../../engine/src/index.js';
+import { formatDistance } from './format';
+import { AU_SCALE, kmToScene } from './layout';
+
 
 export interface Point2 {
   readonly x: number;
   readonly y: number;
+}
+
+/** Gesamtbreite des Schema-Ausschnitts in km, als Text mit der allgemeinen Entfernungsformatierung. */
+export function formatSchematicScale(halfExtent: number): string {
+  const widthKm = ((2 * halfExtent) / AU_SCALE) * ASTRONOMICAL_UNIT_KM;
+  return `Breite ${formatDistance(widthKm)}`;
 }
 
 /** Unterhalb dieser Länge hat die Blickrichtung in der Ebene keine verlässliche Richtung. */
@@ -17,11 +27,14 @@ export const PANEL_SIZE_PX = 260;
 /** Abstand des Schema-Fensters zum oberen Fensterrand in CSS-Pixeln. */
 export const PANEL_MARGIN_PX = 16;
 
-/** Halbe Kantenlänge des sichtbaren Ausschnitts in Szenen-Einheiten um die Sonne (3200 = 32 AU, bis Neptun). */
-export const SCHEMATIC_HALF_EXTENT = 3200;
+/** Halbe Kantenlänge des Standard-Ausschnitts in Szenen-Einheiten um die Sonne (5500 = 55 AU, Pluto-Aphel ca. 49 AU). */
+export const SCHEMATIC_HALF_EXTENT = 5500;
 
-/** Zoomgrenzen des Schema-Fensters als halbe Kantenlänge in Szenen-Einheiten (20 AU bis 200 AU Breite). */
-export const SCHEMATIC_MIN_HALF_EXTENT = 100;
+/**
+ * Zoomgrenzen des Schema-Fensters als halbe Kantenlänge in Szenen-Einheiten. Eng: Die Breite entspricht 1 Mio. km,
+ * damit die Entfernung Erde–Mond (ca. 0,4 Mio. km) mit Luft im Fenster liegt. Weit: 200 AU Breite, alle Körper.
+ */
+export const SCHEMATIC_MIN_HALF_EXTENT = kmToScene(500_000);
 export const SCHEMATIC_MAX_HALF_EXTENT = 10000;
 
 /** Schieberposition 0…1 zu halber Kantenlänge; logarithmisch, rechts ist näher heran. */
