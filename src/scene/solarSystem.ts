@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SimulationSnapshot, Vec3 } from '../../engine/src/index.js';
-import { BODIES, SUN_ID, type BodyDefinition, type BodyKind } from '../simulation/bodies';
+import { BODIES, SUN_ID, sphereSegmentsOf, type BodyDefinition, type BodyKind } from '../simulation/bodies';
 import { displayOffset, displayRadius, kmToScene, showsPointMarker, vectorToScene } from '../simulation/layout';
 import { Trail, trailAlpha } from '../simulation/trail';
 import { BodyVisibility } from '../simulation/visibility';
@@ -376,7 +376,8 @@ function createPointMarker(def: BodyDefinition): THREE.Points {
 }
 
 function createBodyMesh(def: BodyDefinition): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(def.visualRadius, 48, 32);
+  const { width, height } = sphereSegmentsOf(def.id);
+  const geometry = new THREE.SphereGeometry(def.visualRadius, width, height);
   const material =
     def.id === SUN_ID
       ? new THREE.MeshBasicMaterial({ color: def.color })

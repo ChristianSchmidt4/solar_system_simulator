@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../engine/src/index.js';
-import { BODIES, SUN_ID, findBody } from '../src/simulation/bodies';
+import { BODIES, SPHERE_SEGMENTS, SUN_ID, findBody, sphereSegmentsOf } from '../src/simulation/bodies';
 
 describe('BODIES', () => {
   it('entspricht exakt dem Engine-Katalog (Single Source of Truth)', () => {
@@ -41,5 +41,22 @@ describe('BODIES', () => {
       if (!body.parent || body.parent === SUN_ID) continue;
       expect(body.visualRadius, body.id).toBeLessThan(findBody(body.parent)!.visualRadius);
     }
+  });
+
+  it('kennt nur Segment-Einträge für Katalogkörper, mit sinnvollen Werten', () => {
+    const ids = new Set(BODIES.map((b) => b.id));
+    for (const id of Object.keys(SPHERE_SEGMENTS)) {
+      expect(ids.has(id), id).toBe(true);
+    }
+    for (const body of BODIES) {
+      const { width, height } = sphereSegmentsOf(body.id);
+      expect(Number.isInteger(width) && width >= 3, body.id).toBe(true);
+      expect(Number.isInteger(height) && height >= 2, body.id).toBe(true);
+      expect(width * height, body.id).toBeLessThanOrEqual(16384);
+    }
+  });
+
+  it('gibt Körpern ohne Eintrag 48×32 Segmente', () => {
+    expect(sphereSegmentsOf('999999')).toEqual({ width: 48, height: 32 });
   });
 });

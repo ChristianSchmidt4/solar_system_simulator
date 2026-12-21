@@ -179,6 +179,31 @@ const MOON_APPEARANCE: Record<string, BodyAppearance> = {
   '903': { visualRadius: 0.04, color: 0xc5bfb8, description: 'Kleiner Plutomond.' },
 };
 
+export interface SphereSegments {
+  /** Segmente um die Polachse (Längengrade). */
+  width: number;
+  /** Segmente von Pol zu Pol (Breitengrade). */
+  height: number;
+}
+
+const DEFAULT_SPHERE_SEGMENTS: SphereSegments = { width: 48, height: 32 };
+
+/** Dreiecke wachsen mit width × height. Körper ohne Eintrag nutzen DEFAULT_SPHERE_SEGMENTS. */
+export const SPHERE_SEGMENTS: Readonly<Record<string, SphereSegments>> = {
+  '10': { width: 128, height: 64 },
+  '599': { width: 96, height: 64 },
+  '699': { width: 96, height: 64 },
+  '799': { width: 80, height: 48 },
+  '899': { width: 80, height: 48 },
+  '299': { width: 64, height: 48 },
+  '399': { width: 64, height: 48 },
+  '499': { width: 64, height: 48 },
+};
+
+export function sphereSegmentsOf(id: string): SphereSegments {
+  return SPHERE_SEGMENTS[id] ?? DEFAULT_SPHERE_SEGMENTS;
+}
+
 function appearanceOf(def: CelestialBodyDefinition): BodyAppearance {
   return (
     PLANET_APPEARANCE[def.id] ??
