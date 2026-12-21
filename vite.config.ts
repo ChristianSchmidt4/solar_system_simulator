@@ -8,21 +8,26 @@ import { DEFAULT_CATALOG } from './engine/src/astronomy/CelestialBodyCatalog.ts'
 const FAVICON_SVG = readFileSync(fileURLToPath(new URL('./public/favicon.svg', import.meta.url)), 'utf8');
 
 // Maskable-Icons werden von Android beschnitten; der Inhalt wird auf ca. 80 % verkleinert, damit er im sicheren Bereich bleibt.
-const MASKABLE_SVG = (() => {
-  const body = FAVICON_SVG.replace(/^[\s\S]*?<svg[^>]*>/, '')
-    .replace(/<\/svg>\s*$/, '')
-    .replace(/<rect[^>]*rx="14"[^>]*\/>/, '');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+const FAVICON_BODY = FAVICON_SVG.replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '')
+  .replace(/<rect[^>]*rx="14"[^>]*\/>/, '');
+
+const MASKABLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect x="0" y="0" width="64" height="64" fill="url(#bg)"/>
-<g transform="translate(6.4 6.4) scale(0.8)">${body}</g>
+<g transform="translate(6.4 6.4) scale(0.8)">${FAVICON_BODY}</g>
 </svg>`;
-})();
+
+// iOS füllt transparente Ecken schwarz, daher ein quadratischer, deckender Hintergrund ohne Rundung.
+const APPLE_TOUCH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect x="0" y="0" width="64" height="64" fill="url(#bg)"/>
+${FAVICON_BODY}
+</svg>`;
 
 const ICONS = [
   { file: 'icon-192.png', size: 192, svg: FAVICON_SVG, purpose: 'any' },
   { file: 'icon-512.png', size: 512, svg: FAVICON_SVG, purpose: 'any' },
   { file: 'icon-512-maskable.png', size: 512, svg: MASKABLE_SVG, purpose: 'maskable' },
-  { file: 'apple-touch-icon.png', size: 180, svg: FAVICON_SVG, purpose: undefined },
+  { file: 'apple-touch-icon.png', size: 180, svg: APPLE_TOUCH_SVG, purpose: 'any' },
 ] as const;
 
 const WEB_MANIFEST = {
