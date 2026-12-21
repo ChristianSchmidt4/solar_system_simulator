@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATALOG } from '../../src/astronomy/CelestialBodyCatalog.js';
-import { primeMeridianAngleRad, rotationAxisEcliptic, rotationNodeEcliptic, spinAngleRad } from '../../src/astronomy/BodyRotation.js';
+import {
+  angleBetweenRad,
+  primeMeridianAngleRad,
+  rotationAxisEcliptic,
+  rotationNodeEcliptic,
+  spinAngleRad,
+  spinAxisEcliptic,
+} from '../../src/astronomy/BodyRotation.js';
 import type { BodyRotation } from '../../src/models/CelestialBody.js';
 import type { Epoch } from '../../src/time/Epoch.js';
 
@@ -29,6 +36,23 @@ describe('rotationAxisEcliptic', () => {
     const ecliptic = { periodHours: 24, poleRaDeg: 270, poleDecDeg: 90 - (OBLIQUITY_RAD * 180) / Math.PI, source: 'Test' };
     const axis = rotationAxisEcliptic(ecliptic);
     expect(axis.z).toBeCloseTo(1, 9);
+  });
+});
+
+describe('spinAxisEcliptic', () => {
+  it('kehrt die Achse bei rückläufiger Rotation um', () => {
+    const prograde: BodyRotation = { periodHours: 24, poleRaDeg: 0, poleDecDeg: 90, source: 'Test' };
+    const retrograde: BodyRotation = { ...prograde, periodHours: -24 };
+    expect(spinAxisEcliptic(prograde).z).toBeCloseTo(Math.cos(OBLIQUITY_RAD), 9);
+    expect(spinAxisEcliptic(retrograde).z).toBeCloseTo(-Math.cos(OBLIQUITY_RAD), 9);
+  });
+});
+
+describe('angleBetweenRad', () => {
+  it('liefert den Winkel zwischen zwei Richtungen', () => {
+    expect(angleBetweenRad({ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })).toBeCloseTo(Math.PI / 2, 12);
+    expect(angleBetweenRad({ x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 })).toBeCloseTo(Math.PI, 12);
+    expect(angleBetweenRad({ x: 0, y: 0, z: 2 }, { x: 0, y: 0, z: 5 })).toBeCloseTo(0, 12);
   });
 });
 

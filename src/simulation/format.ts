@@ -112,6 +112,11 @@ export function parseKm(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Winkel in Grad mit zwei Nachkommastellen, Eingabe in Radiant. */
+export function formatDegrees(radians: number): string {
+  return `${formatFixed((radians * 180) / Math.PI)}°`;
+}
+
 export function formatSpeed(kmPerSecond: number): string {
   const unit = scaleUnit(Math.abs(kmPerSecond), 'km/s', 2);
   return `${formatInUnit(kmPerSecond, unit)} ${unit.label}`;

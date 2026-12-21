@@ -1,10 +1,12 @@
+import { angleBetweenRad, spinAxisEcliptic } from '../astronomy/BodyRotation.js';
 import { HorizonsClient } from '../astronomy/HorizonsClient.js';
 import { HorizonsNoEphemerisError } from '../astronomy/HorizonsErrors.js';
 import { createIntegrator } from '../integrators/index.js';
 import { IntegratorState } from '../integrators/Integrator.js';
 import type { Integrator, IntegratorType } from '../integrators/Integrator.js';
 import { Vector3, frozenVec3 } from '../math/Vector3.js';
-import type { CelestialBody, CelestialBodyDefinition, CelestialBodyState } from '../models/CelestialBody.js';
+import type { Vec3 } from '../math/Vector3.js';
+import type { BodyRotation, CelestialBody, CelestialBodyDefinition, CelestialBodyState } from '../models/CelestialBody.js';
 import type { BodyStateVector } from '../models/StateVector.js';
 import { computeAccelerations } from '../physics/Gravity.js';
 import type { GravityOptions } from '../physics/Gravity.js';
@@ -25,6 +27,17 @@ import type { ResolvedSimulationConfig, SimulationConfig } from './SimulationCon
 import { MissingGmError, NonFiniteStateError, NotInitializedError, TimeStepError, UnknownBodyError } from './SimulationErrors.js';
 import { assessTimeStep } from './TimeStepAssessment.js';
 import type { TimeStepAssessment } from './TimeStepAssessment.js';
+
+const ECLIPTIC_NORMAL: Vec3 = { x: 0, y: 0, z: 1 };
+const EARTH_MOON_ID = '301';
+
+/**
+ * Bezugsebene der Bahnneigung: Monde gegen den Äquator ihres Planeten, außer dem Erdmond (gegen die Ekliptik).
+ * Planeten und Zwergplaneten (Eltern: Sonne) beziehen sich immer auf die Ekliptik.
+ */
+function usesParentEquator(body: CelestialBody, parent: CelestialBody): boolean {
+  return parent.parentId !== undefined && body.id !== EARTH_MOON_ID;
+}
 
 /** Erhaltungsgrößen des aktuellen Zustands zusammen mit den Abweichungen vom Anfangszustand. */
 export interface ConservationReport {
@@ -335,6 +348,46 @@ export class SolarSystemSimulation {
       distance: Vector3.length(position),
       relativeSpeed: Vector3.length(velocity),
     });
+  }
+
+  /**
+   * Achsneigung (rad): Winkel zwischen Drehachse und Ekliptik-Normale, unabhängig vom Zeitpunkt.
+   * `undefined`, wenn der Körper keine Rotationsdaten hat.
+   */
+  axialTiltRad(bodyId: string): number | undefined {
+    this.assertInitialized();
+    const rotation = this.config.definitions.find((d) => d.id === bodyId)?.rotation;
+    if (!rotation) return undefined;
+    return angleBetweenRad(spinAxisEcliptic(rotation), ECLIPTIC_NORMAL);
+  }
+
+  /**
+   * Bahnneigung (rad) jedes Körpers mit Eltern-Körper, aus dem aktuellen Relativzustand. Bezugsebene ist der
+   * Äquator des Eltern-Körpers (übliche Angabe für Monde). Planeten und Zwergplaneten sowie der Erdmond
+   * beziehen sich auf die Ekliptik.
+   */
+  orbitInclinations(): ReadonlyMap<string, number> {
+    this.assertInitialized();
+    const rotations = new Map<string, BodyRotation>();
+    for (const def of this.config.definitions) if (def.rotation) rotations.set(def.id, def.rotation);
+    const indexById = new Map(this.bodies.map((b, i) => [b.id, i] as const));
+    const result = new Map<string, number>();
+    const { positions: p, velocities: v } = this.state;
+    for (let i = 0; i < this.bodies.length; i++) {
+      const body = this.bodies[i]!;
+      const parentIndex = body.parentId === undefined ? undefined : indexById.get(body.parentId);
+      if (body.parentId === undefined || parentIndex === undefined) continue;
+      const k = 3 * i;
+      const q = 3 * parentIndex;
+      const relPosition = { x: p[k]! - p[q]!, y: p[k + 1]! - p[q + 1]!, z: p[k + 2]! - p[q + 2]! };
+      const relVelocity = { x: v[k]! - v[q]!, y: v[k + 1]! - v[q + 1]!, z: v[k + 2]! - v[q + 2]! };
+      const normal = Vector3.cross(relPosition, relVelocity);
+      if (!(Vector3.length(normal) > 0)) continue;
+      const parentRotation = usesParentEquator(body, this.bodies[parentIndex]!) ? rotations.get(body.parentId) : undefined;
+      const reference = parentRotation ? spinAxisEcliptic(parentRotation) : ECLIPTIC_NORMAL;
+      result.set(body.id, angleBetweenRad(normal, reference));
+    }
+    return result;
   }
 
   getSimulationTime(): SimulationTime {

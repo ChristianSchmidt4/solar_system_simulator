@@ -1,3 +1,4 @@
+import { Vector3 } from '../math/Vector3.js';
 import type { Vec3 } from '../math/Vector3.js';
 import type { BodyRotation } from '../models/CelestialBody.js';
 import type { Epoch } from '../time/Epoch.js';
@@ -14,6 +15,22 @@ export function rotationAxisEcliptic(rotation: BodyRotation): Vec3 {
     y: Math.cos(dec) * Math.sin(ra),
     z: Math.sin(dec),
   });
+}
+
+/**
+ * Einheitsvektor der tatsächlichen Drehachse in Ekliptik J2000. Bei rückläufiger Rotation zeigt er
+ * entgegen der Polrichtung (IAU-Konvention: der Pol folgt der Rechte-Hand-Regel).
+ */
+export function spinAxisEcliptic(rotation: BodyRotation): Vec3 {
+  const axis = rotationAxisEcliptic(rotation);
+  const sign = rotation.periodHours < 0 ? -1 : 1;
+  return { x: sign * axis.x, y: sign * axis.y, z: sign * axis.z };
+}
+
+/** Winkel (rad, 0 bis π) zwischen zwei Richtungen. */
+export function angleBetweenRad(a: Vec3, b: Vec3): number {
+  const cos = Vector3.dot(a, b) / (Vector3.length(a) * Vector3.length(b));
+  return Math.acos(Math.min(1, Math.max(-1, cos)));
 }
 
 /**

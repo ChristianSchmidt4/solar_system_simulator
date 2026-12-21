@@ -112,6 +112,16 @@ export class SimulationRunner {
     return new Map(this.orbitTimescales().map((t) => [t.bodyId, t.eccentricity]));
   }
 
+  /** Bahnneigung jedes Körpers mit Eltern-Körper in Radiant (aktueller Zustand, siehe Engine). */
+  orbitInclinations(): ReadonlyMap<string, number> {
+    return this.sim.orbitInclinations();
+  }
+
+  /** Achsneigung eines Körpers in Radiant, `undefined` ohne Rotationsdaten. */
+  axialTiltRad(id: string): number | undefined {
+    return this.sim.axialTiltRad(id);
+  }
+
   private orbitTimescales(): readonly OrbitTimescale[] {
     // Mit einem riesigen Zeitschritt verletzt jeder gebundene Körper die Richtlinie und wird gelistet.
     return this.sim.assessTimeStep(Number.MAX_VALUE).violations;

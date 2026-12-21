@@ -38,6 +38,34 @@ describe('SimulationRunner', () => {
     expect(eccentricities.get('301')!).toBeLessThan(0.07);
   });
 
+  it('liefert Bahnneigungen gegen die Ekliptik für Planeten und den Erdmond', () => {
+    const inclinations = createRunner().orbitInclinations();
+    const deg = (id: string) => (inclinations.get(id)! * 180) / Math.PI;
+    expect(deg('199')).toBeGreaterThan(6.5);
+    expect(deg('199')).toBeLessThan(7.5);
+    expect(deg('499')).toBeGreaterThan(1.7);
+    expect(deg('499')).toBeLessThan(2);
+    expect(deg('301')).toBeGreaterThan(4.5);
+    expect(deg('301')).toBeLessThan(5.5);
+  });
+
+  it('liefert Bahnneigungen von Monden gegen den Äquator des Mutterplaneten', () => {
+    const inclinations = createRunner().orbitInclinations();
+    const deg = (id: string) => (inclinations.get(id)! * 180) / Math.PI;
+    expect(deg('801')).toBeGreaterThan(155);
+    expect(deg('801')).toBeLessThan(158);
+  });
+
+  it('liefert Achsneigungen zur Ekliptik, bei rückläufiger Rotation über 90°', () => {
+    const runner = createRunner();
+    const deg = (id: string) => (runner.axialTiltRad(id)! * 180) / Math.PI;
+    expect(deg('399')).toBeGreaterThan(23.4);
+    expect(deg('399')).toBeLessThan(23.5);
+    expect(deg('299')).toBeGreaterThan(170);
+    expect(deg('799')).toBeGreaterThan(90);
+    expect(runner.axialTiltRad('505')).toBeUndefined();
+  });
+
   it('bewegt die Zeit um die simulierte Dauer weiter', () => {
     const runner = createRunner();
     const result = runner.advance(DAY, 0);

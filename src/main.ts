@@ -5,7 +5,7 @@ import { BODIES, findBody, findBodyBySlug } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
-import { formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
+import { formatDegrees, formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import {
   DISPLAY_SCALE_DEFAULT,
   displayOffset,
@@ -219,6 +219,7 @@ const state = {
 let runner: SimulationRunner | null = null;
 let periods: ReadonlyMap<string, number> = new Map();
 let eccentricities: ReadonlyMap<string, number> = new Map();
+let inclinations: ReadonlyMap<string, number> = new Map();
 
 function setStatus(text: string, isError = false): void {
   statusEl.textContent = text;
@@ -229,6 +230,7 @@ function startWith(next: SimulationRunner): void {
   runner = next;
   periods = next.orbitPeriods();
   eccentricities = next.orbitEccentricities();
+  inclinations = next.orbitInclinations();
   solarSystem.clearTrails();
   solarSystem.update(next.getState(), periods, false);
   syncVisibilityUi();
@@ -734,12 +736,16 @@ function setFocus(id: string | null): void {
   selectButtons.get(id)?.scrollIntoView({ block: 'nearest' });
   const periodSeconds = periods.get(id);
   const eccentricity = eccentricities.get(id);
+  const inclination = inclinations.get(id);
+  const axialTilt = runner?.axialTiltRad(id);
   infoEl.innerHTML = `
     <h2>${def.name}</h2>
     <p>${def.description}</p>
     ${def.radiusKm === undefined ? '' : `<p>Durchmesser: ${(def.radiusKm * 2).toLocaleString('de-DE')} km</p>`}
     ${periodSeconds === undefined ? '' : `<p>Umlaufzeit: ${formatPeriod(periodSeconds)}</p>`}
     ${eccentricity === undefined ? '' : `<p>Bahnexzentrizität: ${eccentricity.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>`}
+    ${inclination === undefined ? '' : `<p>Bahnneigung: ${formatDegrees(inclination)}</p>`}
+    ${axialTilt === undefined ? '' : `<p>Achsneigung: ${formatDegrees(axialTilt)}</p>`}
     ${def.gm === null ? '<p>Masse: unbekannt, wird als Testteilchen simuliert.</p>' : ''}
     <p class="motion"></p>
     <button class="observe" type="button"></button>
