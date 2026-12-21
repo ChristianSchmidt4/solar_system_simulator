@@ -65,7 +65,7 @@ export class SolarSystem {
     const root = new THREE.Group();
     scene.add(root);
 
-    scene.add(new THREE.AmbientLight(0x404060, 0.8));
+    scene.add(new THREE.AmbientLight(0x404060, 0.5));
     root.add(new THREE.PointLight(0xfff2dd, 4, 0, 0));
 
     for (const def of BODIES) {
