@@ -881,6 +881,7 @@ function applySchematicMode(): void {
 
 function syncTextures(): void {
   solarSystem.setTexturesVisible(texturesToggle.checked);
+  starfield.visible = texturesToggle.checked;
 }
 
 function syncConstellations(): void {
