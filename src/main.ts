@@ -35,6 +35,7 @@ import { constellationLabelPosition, createConstellationLines, createStarfield }
 import type { ConstellationRecord, StarRecord } from './simulation/sky';
 import { SolarSystem } from './scene/solarSystem';
 import { BackgroundMusic } from './audio/hintergrundMusik';
+import { keepScreenAwake } from './screenWakeLock';
 import { EclipticGrid } from './scene/eclipticGrid';
 import { SCHEMATIC_LAYER, SchematicView } from './scene/schematic';
 import {
@@ -1025,6 +1026,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+keepScreenAwake();
 
 const tmp = new THREE.Vector3();
 const observerPosition = new THREE.Vector3();
