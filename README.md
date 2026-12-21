@@ -171,21 +171,12 @@ aus demselben Repository. Uranus hat jetzt einen Ring, der vorher fehlte.
 
 ## Hintergrundmusik
 
-Die Checkbox „Hintergrundmusik“ spielt zufällig wechselnde Stücke in Schleife mit Überblendung ab. Sie ist beim ersten
+Die Checkbox „Hintergrundmusik“ spielt ein Stück in Endlosschleife ab. Sie ist beim ersten
 Start ausgeschaltet und wird gespeichert (Format-Version 5, Stände der Versionen 3 und 4 werden übernommen). Die Wiedergabe beginnt
 erst nach einer Nutzeraktion, weil der Browser Autoplay blockiert.
 
-Die Stücke liegen nicht im Projekt. Sie werden erst beim Einschalten direkt von archive.org gestreamt
-(`preload="none"`), es gibt keine statischen Audio-Assets. Ohne Internetzugriff bleibt die Musik stumm.
-
-| Titel | Urheber | Lizenz | Quelle |
-|---|---|---|---|
-| Gymnopédie (Iteration 2) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
-| Gymnopédie (Iteration 8) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
-| Gymnopédie (Iteration 9) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheGymnopediesIterations |
-| Nocturne (Iteration 2) | Thomas Park, nach Erik Satie | Public Domain Mark 1.0 | archive.org/details/TheNocturnesIterations |
-
-Die Titelliste steht in `src/simulation/musicPlaylist.ts`, die Wiedergabe in `src/audio/hintergrundMusik.ts`.
+Das Stück liegt als statisches Asset unter `public/audio/space-ambient-background-music.mp3`
+(sigmamusicart). Die Wiedergabe steht in `src/audio/hintergrundMusik.ts`.
 
 ## Lizenz
 

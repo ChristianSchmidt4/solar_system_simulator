@@ -1,26 +1,18 @@
-import { MUSIC_TRACKS, pickNextTrack } from '../simulation/musicPlaylist';
-
+const SOURCE = `${import.meta.env.BASE_URL}audio/space-ambient-background-music.mp3`;
 const VOLUME = 0.35;
-const CROSSFADE_SECONDS = 6;
 const TOGGLE_FADE_MS = 800;
 const FADE_STEP_MS = 100;
 
-/** Zwei Kanäle, damit sich zwei Titel überblenden lassen. Der Browser verlangt eine Nutzeraktion vor dem Abspielen. */
+/** Ein Stück in Endlosschleife. Der Browser verlangt eine Nutzeraktion vor dem Abspielen. */
 export class BackgroundMusic {
-  private readonly players: [HTMLAudioElement, HTMLAudioElement];
-  private readonly fades = new Map<HTMLAudioElement, number>();
-  private active = 0;
-  private current: number | null = null;
+  private readonly player = new Audio();
+  private fadeTimer: number | undefined;
   private enabled = false;
-  private crossfading = false;
 
   constructor() {
-    this.players = [new Audio(), new Audio()];
-    for (const player of this.players) {
-      player.preload = 'none';
-      player.addEventListener('timeupdate', () => this.onProgress(player));
-      player.addEventListener('ended', () => this.onProgress(player));
-    }
+    this.player.src = SOURCE;
+    this.player.loop = true;
+    this.player.preload = 'none';
   }
 
   setEnabled(on: boolean): void {
@@ -30,67 +22,35 @@ export class BackgroundMusic {
   }
 
   private start(): void {
-    const player = this.players[this.active];
-    if (!player.src) {
-      this.current = pickNextTrack(MUSIC_TRACKS.length, this.current);
-      player.src = this.trackUrl(this.current);
-    }
-    player.volume = 0;
-    this.fade(player, VOLUME, TOGGLE_FADE_MS);
-    player.play().catch(() => this.awaitGesture());
+    this.player.volume = 0;
+    this.fade(VOLUME, TOGGLE_FADE_MS);
+    this.player.play().catch(() => this.awaitGesture());
   }
 
   private stop(): void {
-    this.crossfading = false;
     this.removeGestureListeners();
-    const player = this.players[this.active];
-    for (const el of this.players) this.stopFade(el);
-    this.fade(player, 0, TOGGLE_FADE_MS, () => player.pause());
-    this.players[1 - this.active].pause();
+    this.fade(0, TOGGLE_FADE_MS, () => this.player.pause());
   }
 
-  private onProgress(player: HTMLAudioElement): void {
-    if (!this.enabled || this.crossfading || player !== this.players[this.active]) return;
-    const remaining = player.duration - player.currentTime;
-    if (player.ended || (Number.isFinite(remaining) && remaining <= CROSSFADE_SECONDS)) this.crossfade();
-  }
-
-  private crossfade(): void {
-    this.crossfading = true;
-    const outgoing = this.players[this.active];
-    this.active = 1 - this.active;
-    const incoming = this.players[this.active];
-    this.current = pickNextTrack(MUSIC_TRACKS.length, this.current);
-    incoming.src = this.trackUrl(this.current);
-    incoming.volume = 0;
-    this.fade(outgoing, 0, CROSSFADE_SECONDS * 1000, () => outgoing.pause());
-    this.fade(incoming, VOLUME, CROSSFADE_SECONDS * 1000, () => {
-      this.crossfading = false;
-    });
-    incoming.play().catch(() => this.awaitGesture());
-  }
-
-  private fade(el: HTMLAudioElement, to: number, durationMs: number, onDone?: () => void): void {
-    this.stopFade(el);
-    const from = el.volume;
+  private fade(to: number, durationMs: number, onDone?: () => void): void {
+    this.stopFade();
+    const from = this.player.volume;
     const steps = Math.max(1, Math.round(durationMs / FADE_STEP_MS));
     let step = 0;
-    const timer = window.setInterval(() => {
+    this.fadeTimer = window.setInterval(() => {
       step += 1;
-      el.volume = from + (to - from) * (step / steps);
+      this.player.volume = from + (to - from) * (step / steps);
       if (step >= steps) {
-        this.stopFade(el);
+        this.stopFade();
         onDone?.();
       }
     }, FADE_STEP_MS);
-    this.fades.set(el, timer);
   }
 
-  private stopFade(el: HTMLAudioElement): void {
-    const timer = this.fades.get(el);
-    if (timer === undefined) return;
-    window.clearInterval(timer);
-    this.fades.delete(el);
+  private stopFade(): void {
+    if (this.fadeTimer === undefined) return;
+    window.clearInterval(this.fadeTimer);
+    this.fadeTimer = undefined;
   }
 
   private awaitGesture(): void {
@@ -107,8 +67,4 @@ export class BackgroundMusic {
     this.removeGestureListeners();
     if (this.enabled) this.start();
   };
-
-  private trackUrl(index: number): string {
-    return MUSIC_TRACKS[index].url;
-  }
 }
