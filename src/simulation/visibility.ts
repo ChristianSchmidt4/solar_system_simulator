@@ -14,11 +14,6 @@ export class BodyVisibility {
     return !this.disabled.has(id);
   }
 
-  /** Der Körper und alle seine Vorfahren sind eingeschaltet. */
-  isActive(id: string): boolean {
-    return [id, ...this.ancestors(id)].every((ancestorId) => !this.disabled.has(ancestorId));
-  }
-
   /** Wirkt auf den Körper und alle Nachkommen, etwa die Monde eines Planeten. */
   setEnabled(id: string, enabled: boolean): void {
     for (const def of this.byId.values()) {

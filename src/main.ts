@@ -266,6 +266,13 @@ function shownIdOf(slug: string | null): string | null {
   return def && solarSystem.isShown(def.id) ? def.id : null;
 }
 
+/** Id eines simulierten Körpers, auch wenn er ausgeblendet ist (der Beobachter bleibt gültig). */
+function presentIdOf(slug: string | null): string | null {
+  if (slug === null) return null;
+  const def = findBodyBySlug(slug);
+  return def && solarSystem.isPresent(def.id) ? def.id : null;
+}
+
 /** Wendet Ansicht und Auswahl an. Die Kamera liegt ohne Beobachter auf dem Standard, mit Beobachter auf dessen Linie. */
 function applyView(view: ViewParams): void {
   speedInput.value = String(view.speed);
@@ -281,8 +288,8 @@ function applyView(view: ViewParams): void {
   setScale(view.scale);
   for (const def of BODIES) solarSystem.setBodyVisible(def.id, !view.hiddenSlugs.includes(def.slug));
   syncVisibilityUi();
-  const observerId = shownIdOf(view.observerSlug);
-  setFocus(shownIdOf(view.focusSlug) ?? observerId);
+  const observerId = presentIdOf(view.observerSlug);
+  setFocus(shownIdOf(view.focusSlug) ?? shownIdOf(view.observerSlug));
   if (observerId) {
     setObserver(observerId);
     placeCameraAtObserver();
@@ -713,7 +720,7 @@ function clearDistanceChart(): void {
   distanceChart.hidden = true;
 }
 
-function setFocus(id: string | null): void {
+function setFocus(id: string | null, keepObserver = false): void {
   state.focusId = id;
   solarSystem.setFocused(id);
   if (state.observerId && id && id !== state.observerId) placeCameraAtObserver();
@@ -726,7 +733,7 @@ function setFocus(id: string | null): void {
   lastMotionText = '';
   for (const [bodyId, button] of selectButtons) button.classList.toggle('active', bodyId === id);
   if (!id) {
-    setObserver(null);
+    if (!keepObserver) setObserver(null);
     infoEl.innerHTML = '';
     return;
   }
@@ -832,8 +839,8 @@ function syncVisibilityUi(): void {
   for (const [id, box] of visibilityBoxes) box.checked = solarSystem.isEnabled(id);
   for (const [id, button] of selectButtons) button.disabled = !solarSystem.isShown(id);
   syncKindToggle(moonsToggle, 'moon');
-  if (state.focusId && !solarSystem.isShown(state.focusId)) setFocus(null);
-  if (state.observerId && !solarSystem.isShown(state.observerId)) setObserver(null);
+  if (state.focusId && !solarSystem.isShown(state.focusId)) setFocus(null, true);
+  if (state.observerId && !solarSystem.isPresent(state.observerId)) setObserver(null);
 }
 
 function syncKindToggle(toggle: HTMLInputElement, kind: BodyKind): void {
@@ -1091,7 +1098,7 @@ function updateLabels(): void {
       const left = rect.left + ((tmp.x + 1) / 2) * rect.width;
       const top = rect.top + ((-tmp.y + 1) / 2) * rect.height;
       const onScreen =
-        schema && visible && Math.abs(tmp.x) <= 1 && Math.abs(tmp.y) <= 1 && solarSystem.isShownInSchematic(view.def.id);
+        schema && visible && Math.abs(tmp.x) <= 1 && Math.abs(tmp.y) <= 1 && solarSystem.isShown(view.def.id);
       placeLabel(schematicLabel, onScreen, left, top);
     }
   }
@@ -1221,7 +1228,7 @@ function frame(now: number): void {
       bodies: BODIES.map((def) => ({
         id: def.id,
         position: solarSystem.get(def.id).group.getWorldPosition(new THREE.Vector3()),
-        visible: solarSystem.isShownInSchematic(def.id),
+        visible: solarSystem.isShown(def.id),
         trail: orbitsToggle.checked ? solarSystem.trailPointsWorld(def.id) : null,
       })),
       eye: camera.position,

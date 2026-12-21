@@ -123,21 +123,15 @@ export class SolarSystem {
     this.syncTrailVisibility();
   }
 
-  /** Ein Körper ist sichtbar, wenn er simuliert wird und er und seine Vorfahren eingeschaltet sind. */
+  /** Ein Körper ist gezeigt, wenn er simuliert wird und in der Baumliste eingeschaltet ist. Die Vorfahren spielen keine Rolle. */
   isShown(id: string): boolean {
-    for (let view = this.views.get(id); view; view = view.def.parent ? this.views.get(view.def.parent) : undefined) {
-      if (!this.present.has(view.def.id)) return false;
-    }
-    return this.visibility.isActive(id);
+    return this.present.has(id) && this.visibility.isEnabled(id);
   }
 
-  /** Im Schema-Modus zählt der Sammel-Schalter für Monde nicht; Monde folgen nur ihrer eigenen Einstellung und ihrem Planeten. */
-  isShownInSchematic(id: string): boolean {
-    const def = this.get(id).def;
-    if (def.kind !== 'moon') return this.isShown(id);
-    return this.present.has(id) && this.visibility.isEnabled(id) && def.parent !== undefined && this.isShown(def.parent);
+  /** Der Körper wird simuliert, unabhängig davon, ob er gezeigt wird. */
+  isPresent(id: string): boolean {
+    return this.present.has(id);
   }
-
 
   /** Die eigene Einstellung eines Körpers, unabhängig von seinen Vorfahren. */
   isEnabled(id: string): boolean {
@@ -164,18 +158,10 @@ export class SolarSystem {
     this.applyRotationVisibility();
   }
 
-  /** Die Sonne blendet nur ihre Kugel aus, damit ihre Planeten in der Gruppe weiter gerendert werden. */
+  /** Die Gruppe folgt der Anwesenheit, die Gestalt der eigenen Einstellung. So bleiben Monde und Planeten sichtbar, wenn ihr Elternkörper ausgeblendet ist. */
   private applyViewVisibility(view: BodyView): void {
-    const present = this.present.has(view.def.id);
-    const enabled = this.visibility.isEnabled(view.def.id);
-    if (view.def.kind === 'star') {
-      view.group.visible = present;
-      view.mesh.visible = enabled;
-    } else {
-      view.group.visible = present && enabled;
-      view.mesh.visible = true;
-    }
-    view.marker.visible = view.mesh.visible;
+    view.group.visible = this.present.has(view.def.id);
+    view.shape.visible = this.visibility.isEnabled(view.def.id);
   }
 
   get(id: string): BodyView {
@@ -196,7 +182,7 @@ export class SolarSystem {
       const distance = worldPosition.distanceTo(camera);
       const radius = displayRadius(view.def, this.displayScale);
       view.shape.scale.setScalar(radius / view.def.visualRadius);
-      view.point.visible = showsPointMarker(radius, distance) && view.group.visible && view.mesh.visible;
+      view.point.visible = showsPointMarker(radius, distance) && view.group.visible && view.shape.visible;
     }
   }
 
