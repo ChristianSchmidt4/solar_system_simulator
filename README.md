@@ -152,7 +152,7 @@ dem HYG-Like-Subset von AT-HYG v3.2 (CC BY-SA 4.0, `public/data/stars.json`) sow
 deutschen Namen aus d3-celestial (BSD-3-Clause, `public/data/constellations.json`). Erzeugt mit `npm run sky`.
 Die Sternbildlinien und -namen hängen an der Checkbox „Namen anzeigen“. Die Sterne sind im Äquatorsystem J2000.0
 eingetragen (oben liegt der Himmelsnordpol, Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
-Der Schalter wird gespeichert; ältere Stände werden verworfen (Format-Version 4).
+Der Schalter wird gespeichert (Format-Version 5). Stände der Versionen 3 und 4 werden übernommen, ältere verworfen.
 
 Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (NASA Blue Marble 2002, Public Domain, 8192×4096,
 Nullmeridian in der Bildmitte). Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von
@@ -168,6 +168,15 @@ Vorderseite abgeleitet. Die Rückseiten aller Karten sind nicht fotografiert. Di
 Phobos und Deimos stammen aus dem Gedächtnis und sind nicht online geprüft. Ceres hat keine Karte und bleibt einfarbig.
 Die Ringe von Saturn und Uranus haben Farb- und Alphastreifen
 aus demselben Repository. Uranus hat jetzt einen Ring, der vorher fehlte.
+
+## Hintergrundmusik
+
+Die Checkbox „Hintergrundmusik“ spielt ein Stück in Endlosschleife ab. Sie ist beim ersten
+Start ausgeschaltet und wird gespeichert (Format-Version 5, Stände der Versionen 3 und 4 werden übernommen). Die Wiedergabe beginnt
+erst nach einer Nutzeraktion, weil der Browser Autoplay blockiert.
+
+Das Stück liegt als statisches Asset unter `public/audio/space-ambient-background-music.mp3`
+(sigmamusicart). Die Wiedergabe steht in `src/audio/hintergrundMusik.ts`.
 
 ## Lizenz
 

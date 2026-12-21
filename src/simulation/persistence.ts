@@ -4,9 +4,11 @@ import { isTriple } from './snapshot';
 import type { Triple } from './snapshot';
 
 export const STORAGE_KEY = 'sonnensystem-simulator:zustand';
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 /** Vorgängerversion mit `realSize`. Wird beim Laden auf `scale: 1` abgebildet. */
-const LEGACY_FORMAT_VERSION = 3;
+const LEGACY_REAL_SIZE_VERSION = 3;
+/** Vorgängerversion ohne Musik-Schalter. Wird beim Laden auf `music: false` abgebildet. */
+const LEGACY_MUSIC_VERSION = 4;
 
 export interface SavedBody {
   readonly id: string;
@@ -42,6 +44,8 @@ export interface SavedState {
   /** Vertikaler Blickwinkel der Kamera in Grad. */
   readonly fov: number;
   readonly paused: boolean;
+  /** Hintergrundmusik eingeschaltet. */
+  readonly music: boolean;
   readonly display: SavedDisplay;
   /** Körper, die der Nutzer selbst ausgeblendet hat. */
   readonly hiddenBodyIds: readonly string[];
@@ -84,19 +88,30 @@ function isSavedDisplay(value: unknown): value is SavedDisplay {
   );
 }
 
-/** Übernimmt einen Stand der Vorgängerversion: `realSize` entfällt, der Größenfaktor ist 1. */
-function fromLegacyVersion(saved: Partial<Record<keyof SavedState, unknown>>): unknown {
+/** Hebt einen Stand der Vorgängerversion 3 (`realSize`) auf die aktuelle Version: Größenfaktor 1, Musik aus. */
+function fromRealSizeVersion(saved: Partial<Record<keyof SavedState, unknown>>): unknown {
   const { display } = saved;
   if (typeof display !== 'object' || display === null) return null;
   const { realSize: _ignored, ...rest } = display as Record<string, unknown>;
-  return { ...saved, version: FORMAT_VERSION, display: { ...rest, scale: DISPLAY_SCALE_DEFAULT } };
+  return { ...saved, version: FORMAT_VERSION, display: { ...rest, scale: DISPLAY_SCALE_DEFAULT }, music: false };
+}
+
+/** Hebt einen Stand der Vorgängerversion 4 auf die aktuelle Version: Musik ist aus. */
+function fromMusicVersion(saved: Partial<Record<keyof SavedState, unknown>>): unknown {
+  return { ...saved, version: FORMAT_VERSION, music: false };
+}
+
+function migrate(raw: Partial<Record<keyof SavedState, unknown>>): unknown {
+  if (raw.version === LEGACY_REAL_SIZE_VERSION) return fromRealSizeVersion(raw);
+  if (raw.version === LEGACY_MUSIC_VERSION) return fromMusicVersion(raw);
+  return raw;
 }
 
 /** Prüft gespeicherte Daten. Liefert `null`, wenn sie fehlen, von einer anderen Version stammen oder fehlerhaft sind. */
 export function parseSavedState(json: unknown): SavedState | null {
   if (typeof json !== 'object' || json === null) return null;
   const raw = json as Partial<Record<keyof SavedState, unknown>>;
-  const migrated = raw.version === LEGACY_FORMAT_VERSION ? fromLegacyVersion(raw) : raw;
+  const migrated = migrate(raw);
   if (typeof migrated !== 'object' || migrated === null) return null;
   const saved = migrated as Partial<Record<keyof SavedState, unknown>>;
   const valid =
@@ -107,6 +122,7 @@ export function parseSavedState(json: unknown): SavedState | null {
     isFiniteNumber(saved.speedExponent) &&
     isFiniteNumber(saved.fov) &&
     typeof saved.paused === 'boolean' &&
+    typeof saved.music === 'boolean' &&
     isSavedDisplay(saved.display) &&
     Array.isArray(saved.hiddenBodyIds) &&
     saved.hiddenBodyIds.every((id) => typeof id === 'string') &&
