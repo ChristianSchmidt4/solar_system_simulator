@@ -1,18 +1,24 @@
-const SOURCE = `${import.meta.env.BASE_URL}audio/space-ambient-background-music.mp3`;
+import { PLAYLIST, pickNextIndex } from './playlist';
+
 const VOLUME = 0.35;
 const TOGGLE_FADE_MS = 800;
+const CROSSFADE_S = 4;
 const FADE_STEP_MS = 100;
 
-/** Ein Stück in Endlosschleife. Der Browser verlangt eine Nutzeraktion vor dem Abspielen. */
+/** Zufällige Playlist in Endlosschleife mit überblendeten Titeln. Der Browser verlangt eine Nutzeraktion vor dem Abspielen. */
 export class BackgroundMusic {
-  private readonly player = new Audio();
-  private fadeTimer: number | undefined;
+  private readonly players = [new Audio(), new Audio()];
+  private readonly ramps = new Map<HTMLAudioElement, number>();
+  private active = 0;
+  private current: number | undefined;
   private enabled = false;
 
   constructor() {
-    this.player.src = SOURCE;
-    this.player.loop = true;
-    this.player.preload = 'none';
+    for (const player of this.players) {
+      player.preload = 'auto';
+      player.addEventListener('timeupdate', () => this.checkHandover(player));
+      player.addEventListener('ended', () => this.handOver(player));
+    }
   }
 
   setEnabled(on: boolean): void {
@@ -22,35 +28,66 @@ export class BackgroundMusic {
   }
 
   private start(): void {
-    this.player.volume = 0;
-    this.fade(VOLUME, TOGGLE_FADE_MS);
-    this.player.play().catch(() => this.awaitGesture());
+    const player = this.players[this.active];
+    if (this.current === undefined) {
+      this.current = pickNextIndex(PLAYLIST.length, undefined);
+      this.load(player, this.current);
+      player.volume = 0;
+    }
+    this.ramp(player, VOLUME, TOGGLE_FADE_MS);
+    player.play().catch(() => this.awaitGesture());
   }
 
   private stop(): void {
     this.removeGestureListeners();
-    this.fade(0, TOGGLE_FADE_MS, () => this.player.pause());
+    const other = this.players[1 - this.active];
+    this.ramp(this.players[this.active], 0, TOGGLE_FADE_MS, () => this.players[this.active].pause());
+    this.ramp(other, 0, TOGGLE_FADE_MS, () => other.pause());
   }
 
-  private fade(to: number, durationMs: number, onDone?: () => void): void {
-    this.stopFade();
-    const from = this.player.volume;
+  private checkHandover(player: HTMLAudioElement): void {
+    if (player !== this.players[this.active]) return;
+    if (!Number.isFinite(player.duration)) return;
+    if (player.currentTime >= player.duration - CROSSFADE_S) this.handOver(player);
+  }
+
+  private handOver(player: HTMLAudioElement): void {
+    if (player !== this.players[this.active]) return;
+    const next = this.players[1 - this.active];
+    this.current = pickNextIndex(PLAYLIST.length, this.current);
+    this.load(next, this.current);
+    next.volume = 0;
+    next.play().catch(() => this.awaitGesture());
+    this.ramp(player, 0, CROSSFADE_S * 1000, () => player.pause());
+    this.ramp(next, VOLUME, CROSSFADE_S * 1000);
+    this.active = 1 - this.active;
+  }
+
+  private load(player: HTMLAudioElement, index: number): void {
+    player.src = `${import.meta.env.BASE_URL}audio/${PLAYLIST[index]}`;
+  }
+
+  private ramp(player: HTMLAudioElement, to: number, durationMs: number, onDone?: () => void): void {
+    this.cancelRamp(player);
+    const from = player.volume;
     const steps = Math.max(1, Math.round(durationMs / FADE_STEP_MS));
     let step = 0;
-    this.fadeTimer = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       step += 1;
-      this.player.volume = from + (to - from) * (step / steps);
+      player.volume = from + (to - from) * (step / steps);
       if (step >= steps) {
-        this.stopFade();
+        this.cancelRamp(player);
         onDone?.();
       }
     }, FADE_STEP_MS);
+    this.ramps.set(player, timer);
   }
 
-  private stopFade(): void {
-    if (this.fadeTimer === undefined) return;
-    window.clearInterval(this.fadeTimer);
-    this.fadeTimer = undefined;
+  private cancelRamp(player: HTMLAudioElement): void {
+    const timer = this.ramps.get(player);
+    if (timer === undefined) return;
+    window.clearInterval(timer);
+    this.ramps.delete(player);
   }
 
   private awaitGesture(): void {
