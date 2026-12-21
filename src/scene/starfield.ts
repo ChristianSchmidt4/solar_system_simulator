@@ -27,8 +27,9 @@ const STAR_FRAGMENT_SHADER = `
 varying float vBrightness;
 void main() {
   float d = length(gl_PointCoord - vec2(0.5));
-  float core = 1.0 - smoothstep(0.0, 0.12, d);
-  float halo = (1.0 - smoothstep(0.12, 0.5, d)) * 0.5;
+  float aa = fwidth(d);
+  float core = 1.0 - smoothstep(0.12 - aa, 0.12 + aa, d);
+  float halo = (1.0 - smoothstep(0.5 - aa, 0.5 + aa, d)) * 0.5;
   float alpha = (core + halo) * vBrightness;
   gl_FragColor = vec4(vec3(0.9, 0.93, 1.0), min(alpha, 1.0));
 }

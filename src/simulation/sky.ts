@@ -31,9 +31,9 @@ export function equatorialDirectionScene(raDeg: number, decDeg: number): Vec3 {
   return vectorToScene(equatorialToEcliptic({ x: cosDec * Math.cos(ra), y: cosDec * Math.sin(ra), z: Math.sin(dec) }));
 }
 
-/** Punktgröße in CSS-Pixeln: helle Sterne größer, schwache mindestens 2 Pixel. */
+/** Punktgröße in ganzen CSS-Pixeln: helle Sterne größer, schwache mindestens 2 Pixel. */
 export function starPointSize(mag: number): number {
-  return Math.min(9, Math.max(2, 6.5 - 0.7 * mag));
+  return Math.round(Math.min(9, Math.max(2, 6.5 - 0.7 * mag)));
 }
 
 /** Helligkeit 0…1 der Punktdarstellung; schwache Sterne bleiben sichtbar. */
