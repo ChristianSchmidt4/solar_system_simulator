@@ -24,15 +24,12 @@
         <button id="ui-toggle" class="ui-toggle" type="button" aria-expanded="true" aria-controls="ui-content">«</button>
       </div>
       <div id="ui-content">
-      <div class="date-row">
-        <div class="date">
-          <input id="sim-date" type="date" required aria-label="Simulationsdatum (UTC)" title="Simulationsdatum (UTC). Eine Änderung lädt die Horizons-Daten des Monats und rechnet ab dem Monatsersten bis zum gewählten Zeitpunkt vor." />
-          <span id="sim-time-wrap" class="time" hidden>
-            <input id="sim-time" type="time" step="60" required aria-label="Simulationsuhrzeit (UTC)" title="Simulationsuhrzeit (UTC)" />
-            <span>UTC</span>
-          </span>
-        </div>
-        <button id="reset-state" class="reset" type="button" title="Ansicht und Anzeigeoptionen zurücksetzen. Datum und Zustand bleiben erhalten."><u>Z</u>urücksetzen</button>
+      <div class="date">
+        <input id="sim-date" type="date" required aria-label="Simulationsdatum (UTC)" title="Simulationsdatum (UTC). Eine Änderung lädt die Horizons-Daten des Monats und rechnet ab dem Monatsersten bis zum gewählten Zeitpunkt vor." />
+        <span id="sim-time-wrap" class="time" hidden>
+          <input id="sim-time" type="time" step="60" required aria-label="Simulationsuhrzeit (UTC)" title="Simulationsuhrzeit (UTC)" />
+          <span>UTC</span>
+        </span>
       </div>
       <label>
         Zeitraffer: <span id="speed-label">1 Tage/s</span>
@@ -42,6 +39,7 @@
         Blickwinkel: <span id="fov-label">50°</span>
         <input id="fov" type="range" min="-1" max="1.8750612633917" step="0.001" value="1.69897000433602" />
       </label>
+      <button id="reset-state" class="reset" type="button" title="Ansicht und Anzeigeoptionen zurücksetzen. Datum und Zustand bleiben erhalten."><u>Z</u>urücksetzen</button>
       <details id="body-panel" class="panel" open>
         <summary>Himmelskörper</summary>
         <div class="tree-actions">
