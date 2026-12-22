@@ -138,11 +138,6 @@ export class SchematicView {
     line.geometry.setDrawRange(0, flat.length / 3);
   }
 
-  /** Sichtbare Kreise, für die Auswahl per Mausklick. */
-  get pickables(): THREE.Mesh[] {
-    return [...this.circles.values()].filter((mesh) => mesh.visible);
-  }
-
   update(input: SchematicInput): void {
     for (const body of input.bodies) {
       const circle = this.circles.get(body.id);

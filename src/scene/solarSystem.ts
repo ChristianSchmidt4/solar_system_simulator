@@ -47,7 +47,6 @@ interface TrailView {
 }
 
 export class SolarSystem {
-  private readonly meshes: THREE.Mesh[] = [];
   private readonly views = new Map<string, BodyView>();
   private readonly trails = new Map<string, TrailView>();
   private readonly present = new Set<string>();
@@ -99,13 +98,7 @@ export class SolarSystem {
       parent.add(group);
 
       this.views.set(def.id, { def, group, shape, mesh, point, marker, ring, arrow, rotation, surface, skin, ringSkin });
-      this.meshes.push(mesh);
     }
-  }
-
-  /** Nur sichtbare Körper sind anklickbar (der Raycaster ignoriert `visible` sonst). */
-  get pickables(): THREE.Mesh[] {
-    return this.meshes.filter((mesh) => this.isShown(mesh.userData.bodyId as string));
   }
 
   isObserved(id: string): boolean {

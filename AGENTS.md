@@ -108,7 +108,7 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   Nachkommen. Beim Ausschalten eines Vorfahren bleiben Nachkommen eingeschaltet, die Fokus oder Beobachter sind (`keep`,
   gesetzt von `SolarSystem.setBodyVisible` und beim Laden der Adresse). Die Gruppe eines Körpers folgt nur der
   Anwesenheit, die Gestalt (`shape`) der eigenen Einstellung. Ein Mond bleibt so auch bei ausgeblendetem Planeten
-  anklickbar und zeigt seine Bahnspur, wenn er eingeschaltet ist.
+  in der Liste wählbar und zeigt seine Bahnspur, wenn er eingeschaltet ist.
 - Die Zoom-Anzeige oben rechts ist nur im aufgeklappten Panel sichtbar (`body.ui-collapsed`). Im eingeklappten
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt

@@ -186,8 +186,6 @@ schematicCamera.layers.set(SCHEMATIC_LAYER);
 schematicCamera.position.set(0, 50000, 0);
 schematicCamera.up.set(0, 0, -1);
 schematicCamera.lookAt(0, 0, 0);
-const schematicRaycaster = new THREE.Raycaster();
-schematicRaycaster.layers.set(SCHEMATIC_LAYER);
 const schematicZoomInput = getEl<HTMLInputElement>('schematic-zoom');
 const schematicScaleEl = getEl<HTMLDivElement>('schematic-scale');
 let schematicHalfExtent = SCHEMATIC_HALF_EXTENT;
@@ -556,10 +554,7 @@ function createTreeItem(node: BodyTreeNode): HTMLLIElement {
   eye.textContent = '👁';
   eye.hidden = true;
   select.append(dot, node.def.name, eye);
-  select.addEventListener('click', (event) => {
-    if (event.ctrlKey) startObserving(node.def.id);
-    else setFocus(node.def.id);
-  });
+  select.addEventListener('click', () => setFocus(node.def.id));
   row.appendChild(select);
   item.appendChild(row);
   selectButtons.set(node.def.id, select);
@@ -624,10 +619,6 @@ for (const def of BODIES) {
   schematicLabels.set(def.id, schematicLabel);
 }
 
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let pointerDownAt: { x: number; y: number } | null = null;
-
 /** Schaltet zwischen Körperdarstellung und Schema um. Im Schema werden Bahnen, Raster, Texturen und Pfeile nicht gerendert. */
 /** Das Schema-Fenster erscheint mit der Checkbox und während des Drehens mit der linken Maustaste, wie das Raster. */
 function updateOverlays(dtMs: number, gesture: boolean): void {
@@ -641,17 +632,36 @@ function updateOverlays(dtMs: number, gesture: boolean): void {
 
 renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
 
+const touches = new Map<number, { x: number; y: number }>();
+let pinchDistance: number | null = null;
+
 renderer.domElement.addEventListener('pointerdown', (event) => {
-  pointerDownAt = { x: event.clientX, y: event.clientY };
+  if (event.pointerType === 'touch') touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  pinchDistance = null;
   rotating = event.button === 0;
   panning = event.button === 2;
 });
 
+renderer.domElement.addEventListener('pointermove', (event) => {
+  if (!touches.has(event.pointerId)) return;
+  touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (touches.size !== 2) return;
+  const [a, b] = [...touches.values()];
+  const distance = Math.hypot(a.x - b.x, a.y - b.y);
+  if (pinchDistance !== null && observerLine()) {
+    zoomOnObserverLine(distance - pinchDistance);
+    wheelPending = true;
+  }
+  pinchDistance = distance;
+});
+
 for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, () => {
+  window.addEventListener(type, (event) => {
     rotating = false;
     panning = false;
     fovHeld = false;
+    touches.delete(event instanceof PointerEvent ? event.pointerId : -1);
+    pinchDistance = null;
   });
 }
 
@@ -663,32 +673,6 @@ renderer.domElement.addEventListener(
   },
   { passive: true },
 );
-
-renderer.domElement.addEventListener('pointerup', (event) => {
-  if (!pointerDownAt) return;
-  const moved = Math.hypot(event.clientX - pointerDownAt.x, event.clientY - pointerDownAt.y);
-  pointerDownAt = null;
-  if (moved > 5) return;
-
-  const rect = panelRect(window.innerWidth);
-  let hit: THREE.Intersection | undefined;
-  if (schematicToggle.checked && isInPanel(event.clientX, event.clientY, rect)) {
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    schematicRaycaster.setFromCamera(pointer, schematicCamera);
-    hit = schematicRaycaster.intersectObjects(schematic.pickables, false)[0];
-  } else {
-    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    hit = raycaster.intersectObjects(solarSystem.pickables, false)[0];
-  }
-  if (hit) {
-    const id = hit.object.userData.bodyId as string;
-    if (event.ctrlKey) startObserving(id);
-    else setFocus(id);
-  }
-});
 
 /** Darstellungsradius des Körpers in Szenen-Einheiten, so wie er gerade gezeichnet wird. */
 function renderedRadius(id: string): number {
