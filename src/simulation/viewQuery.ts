@@ -4,7 +4,7 @@ export const FOCUS_PARAM = 'focus';
 export const OBSERVER_PARAM = 'observer';
 
 /** Wertebereiche wie die Schieberegler in `index.html`. */
-const SPEED_RANGE = { min: -2, max: 3 };
+const SPEED_RANGE = { min: -3.16, max: 3 };
 const FOV_RANGE = { min: 1, max: 75 };
 
 /** Ansicht und Darstellung, so wie sie in der Adresszeile stehen. Körper als Slugs, z. B. "earth". */

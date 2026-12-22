@@ -4,7 +4,7 @@ export function secondsFromDays(days: number): number {
   return days * SECONDS_PER_DAY;
 }
 
-/** Zeitraffer in Simulationstagen pro Sekunde; der Slider ist exponentiell (Exponent -2..3 → 0,01..1000). */
+/** Zeitraffer in Simulationstagen pro Sekunde; der Slider ist exponentiell (Exponent -3,16..3 → ca. 1 Min/s..1000 Tage/s). */
 export function sliderToSpeed(exponent: number): number {
   return Math.pow(10, exponent);
 }

@@ -9,8 +9,8 @@ describe('secondsFromDays', () => {
 });
 
 describe('sliderToSpeed', () => {
-  it('bildet den Slider exponentiell auf 0,01 bis 1000 Tage/s ab', () => {
-    expect(sliderToSpeed(-2)).toBeCloseTo(0.01, 12);
+  it('bildet den Slider exponentiell auf ca. 1 Min/s bis 1000 Tage/s ab', () => {
+    expect(sliderToSpeed(-3.16) * 1440).toBeCloseTo(1, 1);
     expect(sliderToSpeed(0)).toBe(1);
     expect(sliderToSpeed(3)).toBeCloseTo(1000, 9);
   });
