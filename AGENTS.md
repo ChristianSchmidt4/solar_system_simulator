@@ -116,14 +116,16 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
 - Monatsdaten (`src/simulation/monthlyData.ts`): Je Monatserster 00:00 UTC von Februar 1972 bis Januar 2050
   (`MONTH_FIRST`, `MONTH_LAST`) liegt `public/data/months/jjjj-mm.json` im Snapshot-Format (kompakt) vor, mit
   allen Katalogkörpern. Erzeugt von `npm run months` (`scripts/fetch-months.mjs`, gleicher Bereich), committet.
-  Fehlt beim Abruf ein Körper, wird der Monat verworfen und muss in `DROPPED_MONTHS` eingetragen werden.
+  Fehlt beim Abruf ein Körper, wird der Monat verworfen und muss in `DROPPED_MONTHS` eingetragen werden (dann
+  „keine Daten“ für diesen Monat).
   `tests/monthlyData.test.ts` prüft Vollständigkeit, Körperliste und Zeitpunkt jeder Datei. Neu erzeugen nur über den
   Skill `monatsdaten`.
 - Datumsfeld (`#sim-date`, `#sim-time` in `src/main.ts`): zeigt das laufende Simulationsdatum in UTC, die Uhrzeit nur bei
-  `showsTimeOfDay(speed)`. Hat eines den Fokus oder läuft ein Sprung, wird nicht überschrieben. Eine Nutzereingabe
-  (`change`, 600 ms verzögert) lädt die Monatsdatei und rechnet mit `SimulationRunner.advanceTo` ab dem Monatsersten
-  bis zum Ziel vor, verteilt auf Frames (`MAX_STEPS_PER_ADVANCE` je Frame). Erst am Ziel ersetzt der neue Runner den
-  alten. Eine neue Eingabe bricht den laufenden Sprung ab.
+  `showsTimeOfDay(speed)`. Nur `min` (01.02.1972), kein `max`. Hat eines den Fokus oder läuft ein Sprung, wird nicht
+  überschrieben. Eine Nutzereingabe (`change`, 600 ms verzögert) lädt die Monatsdatei des Ziels (`startMonthFor`; nach
+  01.2050 die letzte Datei) und rechnet mit `SimulationRunner.advanceTo` ab dem Monatsersten bis zum Ziel vor, verteilt
+  auf Frames (`MAX_STEPS_PER_ADVANCE` je Frame). Erst am Ziel ersetzt der neue Runner den alten. Eine neue Eingabe
+  bricht den laufenden Sprung ab. Meldungen zum Datumsfeld stehen in `#date-note` direkt darunter, nicht in `#status`.
 - „Zurücksetzen“ setzt nur Ansicht und Anzeigeoptionen zurück (`resetView`), nie Datum oder Zustand.
 - `HorizonsClient` fragt alle Körper parallel ab (`getStateVectors`, `Promise.all`, begrenzt durch `maxConcurrency`,
   Standard 4). Der Semaphor umschließt nur einen einzelnen HTTP-Versuch, nicht die Wartezeit zwischen Wiederholungen:

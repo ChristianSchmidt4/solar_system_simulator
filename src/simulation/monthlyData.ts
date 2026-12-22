@@ -37,8 +37,25 @@ export function isMonthInRange(key: MonthKey): boolean {
   return i >= monthIndex(MONTH_FIRST) && i <= monthIndex(MONTH_LAST);
 }
 
+/** Monat hat eine Datei: im Bereich und nicht verworfen. */
 export function isMonthAvailable(key: MonthKey): boolean {
   return isMonthInRange(key) && !DROPPED_MONTHS.includes(monthName(key));
+}
+
+/**
+ * Monatsdatei, ab deren Monatsersten ein Ziel vorgerechnet wird. Ziele nach dem letzten Monat rechnen ab der
+ * letzten Datei. `null`, wenn es keine Datei gibt: vor dem ersten Monat oder bei einem verworfenen Monat.
+ */
+export function startMonthFor(target: Date): MonthKey | null {
+  const key = monthKeyOf(target);
+  if (monthIndex(key) < monthIndex(MONTH_FIRST)) return null;
+  const start = monthIndex(key) > monthIndex(MONTH_LAST) ? MONTH_LAST : key;
+  return DROPPED_MONTHS.includes(monthName(start)) ? null : start;
+}
+
+/** Ziel liegt nach dem letzten Monat mit Horizons-Daten, die Genauigkeit des Vorrechnens sinkt dort. */
+export function isAfterMonthRange(target: Date): boolean {
+  return monthIndex(monthKeyOf(target)) > monthIndex(MONTH_LAST);
 }
 
 /** Alle Monate des Bereichs in aufsteigender Reihenfolge. */
@@ -75,9 +92,8 @@ export function timeInputValue(epoch: Epoch): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
-/** Feldinhalt für den Datumsbereich (`min`/`max` des Datumsfelds). */
+/** Frühestes wählbares Datum (`min` des Datumsfelds). Nach oben gibt es keine Grenze. */
 export const DATE_INPUT_MIN = `${pad(MONTH_FIRST.year, 4)}-${pad(MONTH_FIRST.month)}-01`;
-export const DATE_INPUT_MAX = `${pad(MONTH_LAST.year, 4)}-${pad(MONTH_LAST.month)}-01`;
 
 /**
  * Zielzeitpunkt (UTC) aus den Werten von Datums- und Uhrzeitfeld. Ohne Uhrzeit gilt 00:00.

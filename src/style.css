@@ -150,7 +150,7 @@ body.ui-collapsed #info {
 
 #ui .date {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-bottom: 12px;
@@ -176,6 +176,11 @@ body.ui-collapsed #info {
 
 #ui .date .time[hidden] {
   display: none;
+}
+
+#ui .date .note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 #ui .reset {

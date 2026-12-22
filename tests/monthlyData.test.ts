@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { differenceSeconds, epochFromTdbSeconds, epochFromUtc } from '../engine/src/index.js';
 import {
-  DATE_INPUT_MAX,
   DATE_INPUT_MIN,
   MONTH_FIRST,
   MONTH_LAST,
   dateInputValue,
+  isAfterMonthRange,
   isMonthAvailable,
   isMonthInRange,
   monthKeyOf,
@@ -15,6 +15,7 @@ import {
   monthUrl,
   monthsInRange,
   parseTargetDate,
+  startMonthFor,
   timeInputValue,
 } from '../src/simulation/monthlyData';
 import { SimulationRunner } from '../src/simulation/runner';
@@ -35,10 +36,25 @@ describe('Monatsschlüssel', () => {
     expect(isMonthInRange(MONTH_FIRST)).toBe(true);
     expect(isMonthInRange(MONTH_LAST)).toBe(true);
     expect(isMonthInRange({ year: 2050, month: 2 })).toBe(false);
+    expect(isMonthAvailable({ year: 2050, month: 1 })).toBe(true);
     expect(isMonthAvailable({ year: 2000, month: 1 })).toBe(true);
     expect(monthsInRange()).toHaveLength(936);
     expect(DATE_INPUT_MIN).toBe('1972-02-01');
-    expect(DATE_INPUT_MAX).toBe('2050-01-01');
+  });
+
+  it('wählt die Startdatei: der Monat des Ziels, nach 2050 die letzte Datei, davor keine', () => {
+    expect(startMonthFor(new Date('1985-03-17T12:00:00Z'))).toEqual({ year: 1985, month: 3 });
+    expect(startMonthFor(new Date('1972-02-01T00:00:00Z'))).toEqual(MONTH_FIRST);
+    expect(startMonthFor(new Date('2050-01-31T23:59:00Z'))).toEqual(MONTH_LAST);
+    expect(startMonthFor(new Date('2051-01-01T00:00:00Z'))).toEqual(MONTH_LAST);
+    expect(startMonthFor(new Date('2300-06-01T00:00:00Z'))).toEqual(MONTH_LAST);
+    expect(startMonthFor(new Date('1972-01-31T23:59:00Z'))).toBeNull();
+    expect(startMonthFor(new Date('1950-01-01T00:00:00Z'))).toBeNull();
+  });
+
+  it('erkennt Ziele nach dem letzten Monat mit Horizons-Daten', () => {
+    expect(isAfterMonthRange(new Date('2050-01-31T12:00:00Z'))).toBe(false);
+    expect(isAfterMonthRange(new Date('2050-02-01T00:00:00Z'))).toBe(true);
   });
 
   it('bildet die Adresse relativ zum Basispfad', () => {
@@ -111,6 +127,15 @@ describe('Vorrechnen ab dem Monatsersten', () => {
     expect(calls).toBeGreaterThan(1);
     expect(differenceSeconds(runner.epoch, target)).toBeCloseTo(0, 3);
     expect(runner.advanceTo(epochFromUtc(new Date('1985-03-01T00:00:00Z')))).toBe(0);
+  });
+
+  it('rechnet über die letzte Datei hinaus bis zum Ziel', () => {
+    const last = readMonth('2050-01');
+    const runner = new SimulationRunner();
+    runner.initializeFromStates(last.epoch, last.states);
+    const target = epochFromUtc(new Date('2051-01-01T00:00:00Z'));
+    while (runner.advanceTo(target, 10_000) > 0);
+    expect(Math.abs(differenceSeconds(runner.epoch, target))).toBeLessThan(1e-3);
   });
 
   it('trifft nach einem Monat die Horizons-Zustände des Folgemonats', () => {

@@ -30,12 +30,11 @@ import { SimulationRunner } from './simulation/runner';
 import { loadSnapshot } from './simulation/snapshot';
 import { formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
 import {
-  DATE_INPUT_MAX,
   DATE_INPUT_MIN,
   dateInputValue,
-  isMonthAvailable,
-  monthKeyOf,
+  isAfterMonthRange,
   monthStartEpoch,
+  startMonthFor,
   monthUrl,
   parseTargetDate,
   timeInputValue,
@@ -123,7 +122,7 @@ const cameraPosEl = getEl<HTMLDivElement>('camera-pos');
 const zoomDisplayEl = getEl<HTMLDivElement>('zoom-display');
 const observerEl = getEl<HTMLSpanElement>('observer');
 dateInput.min = DATE_INPUT_MIN;
-dateInput.max = DATE_INPUT_MAX;
+const dateNoteEl = getEl<HTMLParagraphElement>('date-note');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -393,6 +392,7 @@ interface DateJump {
   readonly pending: SimulationRunner;
   readonly start: Epoch;
   readonly target: Epoch;
+  readonly beyondRange: boolean;
 }
 
 let dateJump: DateJump | null = null;
@@ -402,29 +402,39 @@ function formatMonth(date: Date): string {
   return `${String(date.getUTCMonth() + 1).padStart(2, '0')}.${date.getUTCFullYear()}`;
 }
 
+/** Meldung direkt am Datumsfeld. Leerer Text blendet das Element aus. */
+function setDateNote(text: string, isError = false): void {
+  dateNoteEl.textContent = text;
+  dateNoteEl.classList.toggle('error', isError);
+  dateInput.setAttribute('aria-invalid', String(isError));
+  timeInput.setAttribute('aria-invalid', String(isError));
+}
+
 /** Lädt die Monatsdatei zum gewählten Zeitpunkt und startet das Vorrechnen. Die letzte Auswahl gewinnt. */
 async function jumpToDate(target: Date): Promise<void> {
   dateRequest?.abort();
   dateRequest = null;
   dateJump = null;
-  const key = monthKeyOf(target);
-  if (!isMonthAvailable(key)) {
-    setStatus(`Für ${formatMonth(target)} liegen keine Daten vor.`, true);
+  const start = startMonthFor(target);
+  if (!start) {
+    setDateNote(`Für ${formatMonth(target)} liegen keine Daten vor.`, true);
     syncDateInputs(true);
     return;
   }
   const request = new AbortController();
   dateRequest = request;
   try {
-    setStatus(`Lade Daten für ${formatMonth(target)} …`);
-    const initial = await loadSnapshot(monthUrl(import.meta.env.BASE_URL, key), request.signal);
+    setDateNote(`Lade Daten für ${formatMonth(new Date(Date.UTC(start.year, start.month - 1, 1)))} …`);
+    const initial = await loadSnapshot(monthUrl(import.meta.env.BASE_URL, start), request.signal);
     if (request.signal.aborted) return;
     const pending = new SimulationRunner();
     pending.initializeFromStates(initial.epoch, initial.states);
-    dateJump = { pending, start: monthStartEpoch(key), target: epochFromUtc(target) };
+    const beyondRange = isAfterMonthRange(target);
+    dateJump = { pending, start: monthStartEpoch(start), target: epochFromUtc(target), beyondRange };
+    setDateNote(beyondRange ? 'Über 01.2050 hinaus gerechnet, die Genauigkeit sinkt.' : '');
   } catch (error) {
     if (request.signal.aborted) return;
-    setStatus(`Daten für ${formatMonth(target)} konnten nicht geladen werden: ${(error as Error).message}`, true);
+    setDateNote(`Daten für ${formatMonth(target)} konnten nicht geladen werden: ${(error as Error).message}`, true);
   } finally {
     if (dateRequest === request) dateRequest = null;
   }
@@ -434,12 +444,13 @@ async function jumpToDate(target: Date): Promise<void> {
 /** Ein Teilstück des Vorrechnens pro Frame. Am Ziel übernimmt der neue Runner. */
 function continueDateJump(): void {
   if (!dateJump) return;
-  const { pending, start, target } = dateJump;
+  const { pending, start, target, beyondRange } = dateJump;
   const remaining = pending.advanceTo(target);
   if (remaining > 0) {
     const total = differenceSeconds(target, start);
     const percent = Math.floor((1 - remaining / total) * 100);
-    setStatus(`Rechne bis ${dateInput.value.split('-').reverse().join('.')} … ${percent} %`);
+    const note = `Rechne bis ${dateInput.value.split('-').reverse().join('.')} … ${percent} %`;
+    setDateNote(beyondRange ? `${note} (Genauigkeit sinkt)` : note);
     return;
   }
   dateJump = null;
@@ -447,7 +458,7 @@ function continueDateJump(): void {
   clearDistanceChart();
   persistSimulation();
   syncDateInputs(true);
-  setStatus('');
+  setDateNote('');
 }
 
 /** Wartezeit nach der letzten Eingabe, damit Zwischenstände beim Tippen (z. B. Jahr „0019“) nichts laden. */
@@ -456,10 +467,11 @@ let dateInputTimer: number | undefined;
 
 function onDateInputChange(): void {
   window.clearTimeout(dateInputTimer);
+  setDateNote('');
   dateInputTimer = window.setTimeout(() => {
     const target = parseTargetDate(dateInput.value, timeWrap.hidden ? undefined : timeInput.value);
     if (!target) {
-      setStatus('Bitte ein gültiges Datum wählen.', true);
+      setDateNote('Bitte ein gültiges Datum wählen.', true);
       return;
     }
     void jumpToDate(target);
