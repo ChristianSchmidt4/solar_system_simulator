@@ -565,6 +565,7 @@ function createTreeItem(node: BodyTreeNode): HTMLLIElement {
   selectButtons.set(node.def.id, select);
   treeItems.set(node.def.id, item);
 
+  const collapsible = node.def.kind !== 'star';
   if (node.children.length === 0) {
     toggle.classList.add('spacer');
     toggle.disabled = true;
@@ -573,9 +574,15 @@ function createTreeItem(node: BodyTreeNode): HTMLLIElement {
 
   const childList = document.createElement('ul');
   childList.setAttribute('role', 'group');
-  childList.hidden = node.def.kind !== 'star';
+  childList.hidden = collapsible;
   for (const child of node.children) childList.appendChild(createTreeItem(child));
   item.appendChild(childList);
+
+  if (!collapsible) {
+    toggle.classList.add('spacer');
+    toggle.disabled = true;
+    return item;
+  }
 
   const sync = (): void => {
     toggle.textContent = childList.hidden ? '▸' : '▾';

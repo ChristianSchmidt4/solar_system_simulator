@@ -46,7 +46,7 @@ body {
   flex-direction: column;
   width: 260px;
   max-height: calc(100vh - 32px);
-  padding: 14px 16px;
+  padding: 7px 8px;
   background: rgba(10, 14, 28, 0.75);
   border: 1px solid rgba(120, 140, 200, 0.3);
   border-radius: 10px;
@@ -88,7 +88,7 @@ body {
 
 body.ui-collapsed #ui {
   width: auto;
-  padding: 8px;
+  padding: 4px;
 }
 
 body.ui-collapsed #ui .ui-header {
@@ -150,9 +150,10 @@ body.ui-collapsed #info {
 
 #ui .date {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  margin-bottom: 12px;
   font-size: 14px;
   color: #ffd98a;
 }
@@ -177,22 +178,9 @@ body.ui-collapsed #info {
   display: none;
 }
 
-#ui .date-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin: -4px 0 12px;
-}
-
-#ui .date-row .date {
-  margin: 0;
-}
-
-#ui .date-row .reset {
+#ui .reset {
   width: auto;
-  flex-shrink: 0;
-  margin: 0;
+  margin-top: 4px;
   padding: 3px 10px;
   font-size: 12px;
 }
@@ -214,10 +202,8 @@ body.ui-collapsed #info {
 }
 
 #ui .tree {
-  max-height: 260px;
   margin: 0;
   padding: 4px;
-  overflow-y: auto;
   list-style: none;
   background: #0c1226;
   border: 1px solid #334;
@@ -368,7 +354,7 @@ body.ui-collapsed #info {
 }
 
 #top-right > * {
-  padding: 8px 12px;
+  padding: 4px 6px;
   font-size: 12px;
   background: rgba(10, 14, 28, 0.75);
   border: 1px solid rgba(120, 140, 200, 0.3);
@@ -448,7 +434,7 @@ body.ui-collapsed #zoom-display {
   right: 16px;
   bottom: 16px;
   width: 300px;
-  padding: 14px 16px;
+  padding: 7px 8px;
   font-size: 13px;
   line-height: 1.5;
   background: rgba(10, 14, 28, 0.75);
