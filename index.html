@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#0c1226" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/svg+xml" href="/solar_system_simulator/favicon.svg" />
-    <script type="module" crossorigin src="/solar_system_simulator/assets/index-BnXXahyt.js"></script>
-    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-BCYhWSQg.css">
+    <script type="module" crossorigin src="/solar_system_simulator/assets/index-Cv1HxlVR.js"></script>
+    <link rel="stylesheet" crossorigin href="/solar_system_simulator/assets/index-BPW_PQr8.css">
   <link rel="manifest" href="/solar_system_simulator/manifest.webmanifest">
 <link rel="icon" href="/solar_system_simulator/favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/solar_system_simulator/apple-touch-icon-180x180.png"></head>
@@ -25,8 +25,14 @@
       </div>
       <div id="ui-content">
       <div class="date-row">
-        <p id="date" class="date" title="Zeitzone: UTC"></p>
-        <button id="reset-state" class="reset" type="button" title="Datum und Zustand auf den Startzustand (J2000.0) zurücksetzen"><u>Z</u>urücksetzen</button>
+        <div class="date">
+          <input id="sim-date" type="date" required aria-label="Simulationsdatum (UTC)" title="Simulationsdatum (UTC). Eine Änderung lädt die Horizons-Daten des Monats und rechnet ab dem Monatsersten bis zum gewählten Zeitpunkt vor." />
+          <span id="sim-time-wrap" class="time" hidden>
+            <input id="sim-time" type="time" step="60" required aria-label="Simulationsuhrzeit (UTC)" title="Simulationsuhrzeit (UTC)" />
+            <span>UTC</span>
+          </span>
+        </div>
+        <button id="reset-state" class="reset" type="button" title="Ansicht und Anzeigeoptionen zurücksetzen. Datum und Zustand bleiben erhalten."><u>Z</u>urücksetzen</button>
       </div>
       <label>
         Zeitraffer: <span id="speed-label">1 Tage/s</span>
@@ -67,11 +73,6 @@
       </label>
       <button id="pause"><u>P</u>ause</button>
       <p id="speed-note" class="note"></p>
-      <label>
-        Daten laden für Datum:
-        <input id="load-date" type="date" />
-      </label>
-      <button id="load-horizons">Von JPL <u>H</u>orizons laden</button>
       <p id="status" class="note"></p>
       <label class="check">
         <input id="show-debug" type="checkbox" /> <span><u>D</u>ebug-Modus</span>
