@@ -5,8 +5,9 @@ Dieses Projekt ist eine rein clientseitige TypeScript-Anwendung mit three.js und
 ## Grundregeln
 
 - **Keine Server-Logik.** Alles läuft im Browser. Keine Backend-Dienste. Die App startet aus dem
-  statischen Asset `public/data/snapshot.json`. Zur Laufzeit gibt es nur einen vom Nutzer ausgelösten
-  Abruf von JPL Horizons (Button „Von JPL Horizons laden“). Neue Abhängigkeiten nur, wenn sie clientseitig sinnvoll sind.
+  statischen Asset `public/data/snapshot.json` und lädt bei Bedarf statische Monatsdateien
+  (`public/data/months/`). Zur Laufzeit gibt es keinen Abruf von JPL Horizons. Neue Abhängigkeiten nur, wenn sie
+  clientseitig sinnvoll sind.
 - **Die Engine ist die einzige Quelle für Physik, Körperdaten und Zeit.** `src/` rechnet nichts nach,
   sondern stellt nur dar.
 - Sprache: Texte in der UI und in der README sind Deutsch. Code-Bezeichner und Kommentare sind Deutsch
@@ -25,7 +26,8 @@ Dieses Projekt ist eine rein clientseitige TypeScript-Anwendung mit three.js und
 - `src/main.ts` verbindet Szene, Kamera, UI-Elemente und die Animationsschleife. Keine Simulationsformeln hier.
 - Neue Himmelskörper werden im Engine-Katalog (`engine/src/astronomy/CelestialBodyCatalog.ts`) ergänzt,
   Eltern-Körper vor ihren Kindern. Ihr Aussehen steht in `src/simulation/bodies.ts` (`PLANET_APPEARANCE`
-  bzw. `MOON_APPEARANCE`). Danach `npm run snapshot` ausführen.
+  bzw. `MOON_APPEARANCE`). Danach Snapshot und Monatsdateien neu erzeugen: Skill `monatsdaten`
+  (`.opencode/skills/monatsdaten/SKILL.md`).
 - Das Snapshot-Asset wird mit `npm run snapshot` erzeugt. Die Anfangszustände gelten immer für J2000.0
   (01.01.2000, JD 2451545.0 TDB). Ein anderes Datum ist nicht vorgesehen.
 
@@ -59,6 +61,7 @@ npm run typecheck    # tsc --noEmit
 npm test             # Vitest
 npm run build        # typecheck + Produktionsbuild
 npm run snapshot     # Anfangszustände von Horizons nach public/data/snapshot.json
+npm run months       # Monatsdateien von Horizons nach public/data/months/ (nur fehlende)
 npm run test:live    # Engine-Tests gegen die echte Horizons-API
 ```
 
@@ -71,9 +74,7 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   Vitest (`base`) und die App (`import.meta.env.BASE_URL`) lesen denselben Wert. `--base` an der CLI wird nicht
   verwendet, weil Vitest es nicht kennt.
 - Keine festen Pfade mit führendem `/` in `src/`, `tests/` oder Konfigurationen. Stattdessen `import.meta.env.BASE_URL`
-  bzw. `horizonsProxyPath(base)` verwenden.
-- Der Horizons-Proxy-Schlüssel in `vite.config.ts` enthält den Basispfad, da der Proxy vor Vites Basispfad-Middleware
-  greift.
+  verwenden (z. B. `monthUrl(base, key)`).
 
 ## Tests
 
@@ -112,18 +113,28 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   Zustand bleibt die Szene frei von Anzeigen, damit sie vollständig beobachtet werden kann.
 - Der Zeitraffer ist durch ein Schrittbudget pro Frame begrenzt (`MAX_STEPS_PER_ADVANCE`). Der Zeitschritt
   richtet sich nach dem kürzesten Umlauf (Phobos, ca. 7,6 h), daher ist die Simulation langsamer als Kepler-Bahnen.
-- Der Horizons-Abruf zur Laufzeit läuft nur im Dev-Server über den Vite-Proxy `<Basispfad>/horizons-api`
-  (Horizons sendet keine CORS-Header). Im statischen Build schlägt er ohne eigenen Proxy fehl.
-  Der Proxy nutzt einen `https.Agent` mit `keepAlive` und `maxSockets` = 2 × Anzahl Katalogkörper
-  (`vite.config.ts`, wächst mit dem Katalog). Ein eigener Proxy sollte mindestens so viele Verbindungen erlauben.
+- Monatsdaten (`src/simulation/monthlyData.ts`): Je Monatserster 00:00 UTC von Februar 1972 bis Januar 2050
+  (`MONTH_FIRST`, `MONTH_LAST`) liegt `public/data/months/jjjj-mm.json` im Snapshot-Format (kompakt) vor, mit
+  allen Katalogkörpern. Erzeugt von `npm run months` (`scripts/fetch-months.mjs`, gleicher Bereich), committet.
+  Fehlt beim Abruf ein Körper, wird der Monat verworfen und muss in `DROPPED_MONTHS` eingetragen werden.
+  `tests/monthlyData.test.ts` prüft Vollständigkeit, Körperliste und Zeitpunkt jeder Datei. Neu erzeugen nur über den
+  Skill `monatsdaten`.
+- Datumsfeld (`#sim-date`, `#sim-time` in `src/main.ts`): zeigt das laufende Simulationsdatum in UTC, die Uhrzeit nur bei
+  `showsTimeOfDay(speed)`. Hat eines den Fokus oder läuft ein Sprung, wird nicht überschrieben. Eine Nutzereingabe
+  (`change`, 600 ms verzögert) lädt die Monatsdatei und rechnet mit `SimulationRunner.advanceTo` ab dem Monatsersten
+  bis zum Ziel vor, verteilt auf Frames (`MAX_STEPS_PER_ADVANCE` je Frame). Erst am Ziel ersetzt der neue Runner den
+  alten. Eine neue Eingabe bricht den laufenden Sprung ab.
+- „Zurücksetzen“ setzt nur Ansicht und Anzeigeoptionen zurück (`resetView`), nie Datum oder Zustand.
 - `HorizonsClient` fragt alle Körper parallel ab (`getStateVectors`, `Promise.all`, begrenzt durch `maxConcurrency`,
   Standard 4). Der Semaphor umschließt nur einen einzelnen HTTP-Versuch, nicht die Wartezeit zwischen Wiederholungen:
   Ein Körper mit HTTP 503 wird einzeln bis zu 3-mal mit exponentieller Wartezeit (500, 1000, 2000 ms) wiederholt,
   die übrigen laufen weiter. Der Aufruf wartet auf alle.
 - Die optionale Client-Option `log(message, details)` gibt je Abfrage einmal den Kopf (Körperliste, TDB-Sekunden,
   JD und Datum UTC) und danach den Ergebnisblock als Array aus (Schlüssel in snake_case, z. B. `position_km`,
-  `date_utc`). Das Snapshot-Skript und der Horizons-Button in `main.ts` schalten sie ein, sonst ist sie aus.
-  `scripts/fetch-snapshot.mjs` importiert `engine/dist`: vor `npm run snapshot` die Engine bauen.
+  `date_utc`). Das Snapshot-Skript schaltet sie ein, sonst ist sie aus.
+  Die Skripte importieren `engine/dist`; `npm run snapshot` und `npm run months` bauen die Engine vorher.
+- `getStateVectorSeries` fragt einen Körper zu vielen Zeitpunkten an (mehrere `TLIST`-Einträge, Blöcke zu
+  `SERIES_CHUNK_SIZE` = 50). Horizons kürzt längere Listen stillschweigend, daher wird die Zeilenzahl geprüft.
 - Licht: Punktlicht in der Gruppe der Sonne (also in ihrem Mittelpunkt) und ein schwaches Umgebungslicht, damit
   Nachtseiten nicht schwarz sind.
   Die Körper streuen rein diffus (Lambert, `roughness` 1, `specularIntensity` 0).
@@ -132,7 +143,7 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   (`src/simulation/persistence.ts`, Format-Version `FORMAT_VERSION`): Simulationszeitpunkt (TDB) sowie Positionen und
   Geschwindigkeiten je Körper. Beim Start wird er nur verwendet, wenn das JSON gültig ist, die Version passt und alle
   Körper des Katalogs enthalten sind. Sonst wird der Snapshot (`public/data/snapshot.json`, J2000.0) geladen.
-  Gespeichert wird alle 5 s (`SYNC_INTERVAL_MS`), nach einem Horizons-Abruf und nach dem Zurücksetzen.
+  Gespeichert wird alle 5 s (`SYNC_INTERVAL_MS`) und nach einem Sprung über das Datumsfeld.
   Schreibfehler werden ignoriert.
 - Die Adresse ist die einzige Persistenz der Ansicht (`src/simulation/viewQuery.ts`): `focus`, `observer`, `speed`,
   `fov`, `paused`, `music`, `orbits`, `labels`, `grid`, `textures`, `debug`, `schematic`, `scale`, `collapsed`,

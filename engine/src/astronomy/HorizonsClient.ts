@@ -15,7 +15,7 @@ import {
   HorizonsTimeMismatchError,
 } from './HorizonsErrors.js';
 import { extractResultText, parseHorizonsVectorResult } from './HorizonsParser.js';
-import type { HorizonsJsonEnvelope } from './HorizonsParser.js';
+import type { HorizonsJsonEnvelope, HorizonsVectorTable } from './HorizonsParser.js';
 
 export const HORIZONS_API_URL = 'https://ssd.jpl.nasa.gov/api/horizons.api';
 
@@ -25,6 +25,12 @@ export const HORIZONS_API_URL = 'https://ssd.jpl.nasa.gov/api/horizons.api';
  * (≈ 4,7e-10 d). 2e-9 d entsprechen ≈ 0,17 ms.
  */
 const JD_TOLERANCE_DAYS = 2e-9;
+
+/**
+ * Höchstzahl an Zeitpunkten pro Anfrage in {@link HorizonsClient.getStateVectorSeries}. Horizons beantwortet
+ * längere Zeitlisten ohne Fehlermeldung nur teilweise (gemessen: 80 von 100 Zeilen).
+ */
+export const SERIES_CHUNK_SIZE = 50;
 
 export type FetchLike = (input: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{
   readonly ok: boolean;
@@ -203,9 +209,33 @@ export class HorizonsClient {
     this.cache?.clear();
   }
 
-  /** Baut die Abfrage-URL. Öffentlich, damit Parameter ohne Netzwerkzugriff prüfbar sind. */
-  buildUrl(bodyId: string, epoch: Epoch): string {
+  /**
+   * Lädt die Zustände eines Körpers zu vielen Zeitpunkten (TDB). Die Zeitpunkte werden in Blöcke zu
+   * höchstens {@link SERIES_CHUNK_SIZE} aufgeteilt, je Block eine Anfrage mit mehreren `TLIST`-Einträgen.
+   * Ergebnis in der Reihenfolge von `epochs`. Jeder zurückgegebene Zeitpunkt wird geprüft.
+   */
+  async getStateVectorSeries(
+    bodyId: string,
+    epochs: readonly Epoch[],
+    signal?: AbortSignal,
+  ): Promise<HorizonsStateVector[]> {
     validateBodyId(bodyId);
+    if (epochs.length === 0) throw new RangeError('Mindestens ein Zeitpunkt muss angefragt werden.');
+    const chunks: Epoch[][] = [];
+    for (let i = 0; i < epochs.length; i += SERIES_CHUNK_SIZE) chunks.push(epochs.slice(i, i + SERIES_CHUNK_SIZE));
+    const results = await Promise.all(
+      chunks.map(async (chunk) => {
+        const text = await this.requestWithRetry(this.buildUrl(bodyId, chunk), bodyId, signal);
+        return interpretSeriesResponse(text, bodyId, chunk);
+      }),
+    );
+    return results.flat();
+  }
+
+  /** Baut die Abfrage-URL. Öffentlich, damit Parameter ohne Netzwerkzugriff prüfbar sind. */
+  buildUrl(bodyId: string, epoch: Epoch | readonly Epoch[]): string {
+    validateBodyId(bodyId);
+    const epochs: readonly Epoch[] = Array.isArray(epoch) ? epoch : [epoch as Epoch];
     const params = new URLSearchParams({
       format: 'json',
       COMMAND: `'${bodyId}'`,
@@ -221,7 +251,7 @@ export class HorizonsClient {
       CSV_FORMAT: 'YES',
       TIME_TYPE: 'TDB',
       TLIST_TYPE: 'JD',
-      TLIST: `'${formatJulianDateTdb(epoch)}'`,
+      TLIST: epochs.map((e) => `'${formatJulianDateTdb(e)}'`).join(' '),
     });
     return `${this.baseUrl}?${params.toString()}`;
   }
@@ -352,6 +382,27 @@ export class HorizonsClient {
 
 /** Wertet eine Antwort aus (JSON-Hülle → Text → Tabelle) und prüft Ziel und Zeitpunkt. */
 export function interpretResponse(rawJson: string, bodyId: string, epoch: Epoch): HorizonsStateVector {
+  const table = parseTable(rawJson, bodyId);
+  if (table.rows.length !== 1) {
+    throw new HorizonsTimeMismatchError(
+      `Für einen Einzelzeitpunkt wurde genau eine Zeile erwartet, erhalten: ${table.rows.length}.`,
+    );
+  }
+  return stateFromRow(table, 0, bodyId, epoch);
+}
+
+/** Wie {@link interpretResponse}, aber für eine Zeitliste: genau eine Zeile je angefragtem Zeitpunkt. */
+export function interpretSeriesResponse(rawJson: string, bodyId: string, epochs: readonly Epoch[]): HorizonsStateVector[] {
+  const table = parseTable(rawJson, bodyId);
+  if (table.rows.length !== epochs.length) {
+    throw new HorizonsTimeMismatchError(
+      `Körper ${bodyId}: ${epochs.length} Zeitpunkte angefragt, ${table.rows.length} Zeilen erhalten.`,
+    );
+  }
+  return epochs.map((epoch, i) => stateFromRow(table, i, bodyId, epoch));
+}
+
+function parseTable(rawJson: string, bodyId: string): HorizonsVectorTable {
   let envelope: HorizonsJsonEnvelope;
   try {
     envelope = JSON.parse(rawJson) as HorizonsJsonEnvelope;
@@ -367,12 +418,11 @@ export function interpretResponse(rawJson: string, bodyId: string, epoch: Epoch)
   if (table.targetId !== undefined && table.targetId !== bodyId) {
     throw new HorizonsParseError(`Horizons lieferte Körper ${table.targetId}, angefragt war ${bodyId}.`);
   }
-  if (table.rows.length !== 1) {
-    throw new HorizonsTimeMismatchError(
-      `Für einen Einzelzeitpunkt wurde genau eine Zeile erwartet, erhalten: ${table.rows.length}.`,
-    );
-  }
-  const row = table.rows[0]!;
+  return table;
+}
+
+function stateFromRow(table: HorizonsVectorTable, index: number, bodyId: string, epoch: Epoch): HorizonsStateVector {
+  const row = table.rows[index]!;
   const requestedJd = epochToJulianDateTdb(epoch);
   if (Math.abs(row.julianDate - requestedJd) > JD_TOLERANCE_DAYS) {
     throw new HorizonsTimeMismatchError(

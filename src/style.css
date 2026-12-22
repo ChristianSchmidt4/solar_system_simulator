@@ -149,9 +149,32 @@ body.ui-collapsed #info {
 }
 
 #ui .date {
-  margin: -4px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   color: #ffd98a;
+}
+
+#ui .date input {
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
+  background: #101830;
+  border: 1px solid #334;
+  border-radius: 4px;
+  color-scheme: dark;
+}
+
+#ui .date .time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#ui .date .time[hidden] {
+  display: none;
 }
 
 #ui .date-row {
@@ -267,18 +290,6 @@ body.ui-collapsed #info {
   height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-}
-
-#ui input[type='date'] {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  padding: 4px;
-  background: #101830;
-  color: inherit;
-  border: 1px solid #334;
-  border-radius: 4px;
-  color-scheme: dark;
 }
 
 #ui :focus-visible {

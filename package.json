@@ -14,6 +14,7 @@
     "test:live": "vitest run -c vitest.live.config.ts",
     "build:engine": "tsc -p engine/tsconfig.build.json",
     "snapshot": "npm run build:engine && node scripts/fetch-snapshot.mjs",
+    "months": "npm run build:engine && node scripts/fetch-months.mjs",
     "sky": "node scripts/build-sky.mjs"
   },
   "license": "ISC",

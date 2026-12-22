@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { HorizonsClient, SolarSystemSimulation, epochFromTdbSeconds, epochToUtc } from '../engine/src/index.js';
+import { differenceSeconds, epochFromTdbSeconds, epochFromUtc, epochToUtc } from '../engine/src/index.js';
+import type { Epoch } from '../engine/src/index.js';
 import { BODIES, findBody, findBodyBySlug } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
@@ -26,7 +27,18 @@ import { DistanceHistory } from './simulation/distanceHistory';
 import { attachDistanceHover, drawDistanceChart } from './ui/distanceChart';
 import { SimulationRunner } from './simulation/runner';
 import { loadSnapshot } from './simulation/snapshot';
-import { formatSimDate, formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
+import { formatTimeScale, secondsFromDays, showsTimeOfDay, sliderToSpeed } from './simulation/time';
+import {
+  DATE_INPUT_MAX,
+  DATE_INPUT_MIN,
+  dateInputValue,
+  isMonthAvailable,
+  monthKeyOf,
+  monthStartEpoch,
+  monthUrl,
+  parseTargetDate,
+  timeInputValue,
+} from './simulation/monthlyData';
 import { DEFAULT_VIEW, mergeViewQuery, readViewQuery, writeViewQuery } from './simulation/viewQuery';
 import type { ViewParams } from './simulation/viewQuery';
 import {
@@ -56,10 +68,8 @@ import {
   sliderFromHalfExtent,
 } from './simulation/schematic';
 import { OverlayFade } from './simulation/fade';
-import { horizonsProxyPath } from './simulation/basePath';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
-const HORIZONS_PROXY_URL = horizonsProxyPath(import.meta.env.BASE_URL);
 const SYNC_INTERVAL_MS = 5000;
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 120, 180];
 const launchSearch = window.location.search;
@@ -72,7 +82,9 @@ function getEl<T extends HTMLElement>(id: string): T {
 
 const appEl = getEl<HTMLDivElement>('app');
 const infoEl = getEl<HTMLDivElement>('info');
-const dateEl = getEl<HTMLParagraphElement>('date');
+const dateInput = getEl<HTMLInputElement>('sim-date');
+const timeInput = getEl<HTMLInputElement>('sim-time');
+const timeWrap = getEl<HTMLSpanElement>('sim-time-wrap');
 const resetButton = getEl<HTMLButtonElement>('reset-state');
 const speedInput = getEl<HTMLInputElement>('speed');
 const speedLabel = getEl<HTMLSpanElement>('speed-label');
@@ -109,12 +121,8 @@ const cameraInputs: Record<CameraAxis, HTMLInputElement> = {
 const cameraPosEl = getEl<HTMLDivElement>('camera-pos');
 const zoomDisplayEl = getEl<HTMLDivElement>('zoom-display');
 const observerEl = getEl<HTMLSpanElement>('observer');
-const dateInput = getEl<HTMLInputElement>('load-date');
-const loadButton = getEl<HTMLButtonElement>('load-horizons');
-if (!import.meta.env.DEV) {
-  dateInput.closest('label')?.remove();
-  loadButton.remove();
-}
+dateInput.min = DATE_INPUT_MIN;
+dateInput.max = DATE_INPUT_MAX;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -378,55 +386,106 @@ async function startFromSnapshot(): Promise<void> {
   }
 }
 
-async function startFromHorizons(date: Date): Promise<void> {
-  loadButton.disabled = true;
-  try {
-    setStatus('Lade Daten von JPL Horizons …');
-    const client = new HorizonsClient({
-      cache: true,
-      baseUrl: new URL(HORIZONS_PROXY_URL, window.location.href).href,
-      log: (message, details) => console.info(message, details),
-    });
-    const next = new SimulationRunner(new SolarSystemSimulation({ client, missingGm: 'test-particle' }));
-    await next.initializeFromHorizons(date);
-    startWith(next);
-    persistSimulation();
-    syncViewQuery();
-    setStatus('');
-  } catch (error) {
-    setStatus(`Horizons-Abfrage fehlgeschlagen: ${(error as Error).message}`, true);
-  } finally {
-    loadButton.disabled = false;
-  }
+/**
+ * Laufender Sprung zu einem gewählten Zeitpunkt: Die Monatsdatei ist geladen, die Engine rechnet ab dem
+ * Monatsersten in Teilstücken pro Frame bis zum Ziel vor. Erst danach ersetzt `pending` den laufenden Runner.
+ */
+interface DateJump {
+  readonly pending: SimulationRunner;
+  readonly start: Epoch;
+  readonly target: Epoch;
 }
 
-loadButton.addEventListener('click', () => {
-  const date = new Date(`${dateInput.value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) {
-    setStatus('Bitte ein gültiges Datum wählen.', true);
+let dateJump: DateJump | null = null;
+let dateRequest: AbortController | null = null;
+
+function formatMonth(date: Date): string {
+  return `${String(date.getUTCMonth() + 1).padStart(2, '0')}.${date.getUTCFullYear()}`;
+}
+
+/** Lädt die Monatsdatei zum gewählten Zeitpunkt und startet das Vorrechnen. Die letzte Auswahl gewinnt. */
+async function jumpToDate(target: Date): Promise<void> {
+  dateRequest?.abort();
+  dateRequest = null;
+  dateJump = null;
+  const key = monthKeyOf(target);
+  if (!isMonthAvailable(key)) {
+    setStatus(`Für ${formatMonth(target)} liegen keine Daten vor.`, true);
+    syncDateInputs(true);
     return;
   }
-  void startFromHorizons(date);
-});
-
-/** Setzt Datum, Positionen, Geschwindigkeiten und Ansicht auf den Snapshot-Stand (J2000.0) zurück. */
-async function resetToSnapshot(): Promise<void> {
-  if (!window.confirm('Datum und Zustand auf den Startzustand (J2000.0) zurücksetzen? Fokus und Beobachter bleiben erhalten.')) return;
-  resetButton.disabled = true;
+  const request = new AbortController();
+  dateRequest = request;
   try {
-    setStatus('Setze zurück …');
-    const initial = await loadSnapshot(SNAPSHOT_URL);
-    const next = new SimulationRunner();
-    next.initializeFromStates(initial.epoch, initial.states);
-    startWith(next);
-    persistSimulation();
-    resetView();
-    setStatus('');
+    setStatus(`Lade Daten für ${formatMonth(target)} …`);
+    const initial = await loadSnapshot(monthUrl(import.meta.env.BASE_URL, key), request.signal);
+    if (request.signal.aborted) return;
+    const pending = new SimulationRunner();
+    pending.initializeFromStates(initial.epoch, initial.states);
+    dateJump = { pending, start: monthStartEpoch(key), target: epochFromUtc(target) };
   } catch (error) {
-    setStatus(`Zurücksetzen fehlgeschlagen: ${(error as Error).message}`, true);
+    if (request.signal.aborted) return;
+    setStatus(`Daten für ${formatMonth(target)} konnten nicht geladen werden: ${(error as Error).message}`, true);
   } finally {
-    resetButton.disabled = false;
+    if (dateRequest === request) dateRequest = null;
   }
+  if (!dateJump) syncDateInputs(true);
+}
+
+/** Ein Teilstück des Vorrechnens pro Frame. Am Ziel übernimmt der neue Runner. */
+function continueDateJump(): void {
+  if (!dateJump) return;
+  const { pending, start, target } = dateJump;
+  const remaining = pending.advanceTo(target);
+  if (remaining > 0) {
+    const total = differenceSeconds(target, start);
+    const percent = Math.floor((1 - remaining / total) * 100);
+    setStatus(`Rechne bis ${dateInput.value.split('-').reverse().join('.')} … ${percent} %`);
+    return;
+  }
+  dateJump = null;
+  startWith(pending);
+  clearDistanceChart();
+  persistSimulation();
+  syncDateInputs(true);
+  setStatus('');
+}
+
+/** Wartezeit nach der letzten Eingabe, damit Zwischenstände beim Tippen (z. B. Jahr „0019“) nichts laden. */
+const DATE_INPUT_DELAY_MS = 600;
+let dateInputTimer: number | undefined;
+
+function onDateInputChange(): void {
+  window.clearTimeout(dateInputTimer);
+  dateInputTimer = window.setTimeout(() => {
+    const target = parseTargetDate(dateInput.value, timeWrap.hidden ? undefined : timeInput.value);
+    if (!target) {
+      setStatus('Bitte ein gültiges Datum wählen.', true);
+      return;
+    }
+    void jumpToDate(target);
+  }, DATE_INPUT_DELAY_MS);
+}
+
+dateInput.addEventListener('change', onDateInputChange);
+timeInput.addEventListener('change', onDateInputChange);
+for (const input of [dateInput, timeInput]) input.addEventListener('blur', () => syncDateInputs(true));
+
+let shownDate = '';
+let shownTime = '';
+
+/**
+ * Zeigt das Simulationsdatum (UTC) in den Feldern. Solange eines den Fokus hat oder ein Sprung läuft, bleiben
+ * die Eingaben stehen. Geschrieben wird nur bei einer Änderung; das löst kein `change` aus.
+ */
+function syncDateInputs(force = false): void {
+  timeWrap.hidden = !showsTimeOfDay(state.speed);
+  if (!runner || dateJump || dateRequest) return;
+  if (document.activeElement === dateInput || document.activeElement === timeInput) return;
+  const date = dateInputValue(runner.epoch);
+  const time = timeInputValue(runner.epoch);
+  if (force || date !== shownDate) dateInput.value = shownDate = date;
+  if (force || time !== shownTime) timeInput.value = shownTime = time;
 }
 
 /**
@@ -452,7 +511,10 @@ function resetView(): void {
   syncViewQuery();
 }
 
-resetButton.addEventListener('click', () => void resetToSnapshot());
+resetButton.addEventListener('click', () => {
+  if (!window.confirm('Ansicht und Anzeigeoptionen zurücksetzen? Datum, Fokus und Beobachter bleiben erhalten.')) return;
+  resetView();
+});
 
 const selectButtons = new Map<string, HTMLButtonElement>();
 const visibilityBoxes = new Map<string, HTMLInputElement>();
@@ -1015,7 +1077,6 @@ const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
   { id: 'pause', key: 'p' },
   { id: 'reset-state', key: 'z' },
   { id: 'focus-none', key: 'f' },
-  { id: 'load-horizons', key: 'h' },
   { id: 'ui-toggle', key: 'u', shift: true },
 ];
 
@@ -1176,12 +1237,13 @@ function frame(now: number): void {
   wheelPending = false;
   fovPending = false;
 
+  continueDateJump();
   if (runner) {
     const requested = state.paused ? 0 : secondsFromDays(dt * state.speed);
     const current = runner;
     const result = current.advance(requested, 0, (snapshot) => solarSystem.update(snapshot, periods, true));
     solarSystem.update(current.getState(), periods, false);
-    dateEl.textContent = formatSimDate(current.epoch, showsTimeOfDay(state.speed));
+    syncDateInputs();
     speedNoteEl.textContent = result.limited ? 'Zeitraffer wird durch die Rechenleistung begrenzt.' : '';
     updateMotion();
     updateDebug();
@@ -1251,7 +1313,6 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-dateInput.value = new Date().toISOString().slice(0, 10);
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
 setScale(displayScale);
 syncTextures();

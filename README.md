@@ -9,7 +9,8 @@ N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physi
 - Sonne, acht Planeten, Ceres, Pluto und 37 Monde (48 Körper) als 3D-Modelle (three.js)
 - Newtonsche N-Körper-Simulation (Velocity-Verlet) mit Anfangszuständen von JPL Horizons
 - Start aus einem mitgelieferten Snapshot (`public/data/snapshot.json`), ohne Netzwerkzugriff
-- Optional: Anfangszustände für ein beliebiges Datum zur Laufzeit von JPL Horizons laden (nur im Dev-Server)
+- Datumsfeld oben im Panel: zeigt das laufende Simulationsdatum (UTC), bei langsamem Zeitraffer (unter 2 Std/s) zusätzlich die Uhrzeit. Eine Eingabe springt zu diesem Zeitpunkt: Die App lädt die mitgelieferten Horizons-Zustände des Monats (`public/data/months/jjjj-mm.json`, Monatserster 00:00 UTC, Februar 1972 bis Januar 2050) und rechnet ab dem Monatsersten bis zum gewählten Tag und zur gewählten Uhrzeit vor (Fortschritt in der Statuszeile). Kein Netzwerkzugriff auf Horizons zur Laufzeit.
+- „Zurücksetzen“ setzt nur Ansicht und Anzeigeoptionen zurück. Datum, Zustand, Fokus und Beobachter bleiben.
 - Zeitraffer von 0,01 bis 1000 Tagen pro Sekunde (bei hoher Last begrenzt), Pause per Button oder Leertaste
 - Aufklappbare Körperliste (Planeten mit ihren Monden) zum Fokussieren, alternativ per Mausklick. Der fokussierte Körper zeigt keine Bahnspur.
   (mit Strg+Klick wird der Körper zum Beobachter: die Kamera fliegt mit ihm mit; der Körper bleibt sichtbar, nur seine Bahnspur entfällt, Monde bleiben sichtbar. Im Infobereich lässt sich der Beobachter über „Als Beobachter setzen“ bzw. „Beobachter lösen“ umschalten. Das 👁 in der Körperliste markiert ihn.)
@@ -20,7 +21,7 @@ N-Körper-Engine (`engine/`) clientseitig. Sie ist die einzige Quelle für Physi
 - Beobachterposition unten links in Ekliptik-Koordinaten (km, Ursprung Baryzentrum); darüber steht, auf welchem Körper der Beobachter ist („Beobachter: Erde“, bzw. „frei“). Die Werte x, y, z sind editierbar: Eingabe mit Enter oder Verlassen des Feldes setzt die Kamera dorthin, der Fokus bleibt bestehen und der Beobachter-Modus endet. Komma und Punkt sind als Dezimaltrennzeichen erlaubt. Ungültige Eingaben werden verworfen. Ohne Linie (kein Beobachter oder kein Fokus, bzw. Beobachter = Fokus) gelten die Zoomgrenzen weiterhin und korrigieren die Position beim nächsten Frame. Der Blickwinkel (Sichtfeld, 1°–75°, Standard 50°) lässt sich im Panel über den Slider „Blickwinkel“ einstellen und wird wie die übrigen Einstellungen gespeichert. Als Mindestabstand gilt bei gesetztem Beobachter dessen Radius, sodass die Kamera nicht in ihn hineinzoomen kann. Sind Beobachter und Fokus gesetzt und verschieden, liegt die Kamera immer auf der Linie Beobachter → Fokus und schaut auf den Fokus, auch wenn sich beide bewegen. Drehen und Verschieben sind dann aus. Nur das Mausrad ändert die Position entlang der Linie: hinein bis zum Fokus, hinaus bis zum Höchstabstand; die Kamera darf dabei hinter dem Beobachter liegen und durch ihn hindurchfahren. Beim Setzen des Beobachters liegt sie Beobachter-Radius + 1 km vor ihm, zwischen ihm und dem Fokus. Ohne Fokus oder mit Beobachter = Fokus bleibt das bisherige Verhalten.
 - Ein-/ausblendbare Bahnspuren und Namensschilder
 - Saturnringe
-- Die Ansicht steht in der Adresse und lässt sich als Link teilen: Fokus, Beobachter, Zeitraffer, Blickwinkel, Pause, Musik, alle Anzeige-Checkboxen, Größenfaktor, eingeklapptes oder ausgeklapptes Panel, ausgeblendete Körper und der Versatz der Kamera auf der Linie Beobachter → Fokus. Die Adresse wird bei jeder Änderung aktualisiert. Fehlende Parameter gelten mit den Standardwerten, ungültige werden ignoriert. Die freie Kamera steht nicht in der Adresse und wird nach dem Neuladen nicht wiederhergestellt. Datum und Körperzustände (Positionen, Geschwindigkeiten) bleiben über den Browser-Speicher (`localStorage`) erhalten, wie bisher: Gespeichert wird alle 5 Sekunden, nach einem Horizons-Abruf und nach dem Zurücksetzen. Ist der Eintrag ungültig oder unvollständig, wird der Snapshot (J2000.0) geladen.
+- Die Ansicht steht in der Adresse und lässt sich als Link teilen: Fokus, Beobachter, Zeitraffer, Blickwinkel, Pause, Musik, alle Anzeige-Checkboxen, Größenfaktor, eingeklapptes oder ausgeklapptes Panel, ausgeblendete Körper und der Versatz der Kamera auf der Linie Beobachter → Fokus. Die Adresse wird bei jeder Änderung aktualisiert. Fehlende Parameter gelten mit den Standardwerten, ungültige werden ignoriert. Die freie Kamera steht nicht in der Adresse und wird nach dem Neuladen nicht wiederhergestellt. Datum und Körperzustände (Positionen, Geschwindigkeiten) bleiben über den Browser-Speicher (`localStorage`) erhalten, wie bisher: Gespeichert wird alle 5 Sekunden und nach einem Sprung über das Datumsfeld. Ist der Eintrag ungültig oder unvollständig, wird der Snapshot (J2000.0) geladen.
 
 ## Technik
 
@@ -53,7 +54,7 @@ APP_BASE=/solar_system_simulator/ npm run build
 APP_BASE=/solar_system_simulator/ npm test
 ```
 
-Der Wert gilt für Dev-Server, Build, Tests und den Horizons-Proxy gleichermaßen. Ohne `APP_BASE` gilt `/`.
+Der Wert gilt für Dev-Server, Build und Tests gleichermaßen. Ohne `APP_BASE` gilt `/`.
 Die Tests prüfen den Unterpfad, daher sollten sie vor einer Veröffentlichung auch mit `APP_BASE` laufen.
 
 ## Skripte
@@ -66,7 +67,8 @@ Die Tests prüfen den Unterpfad, daher sollten sie vor einer Veröffentlichung a
 | `npm run typecheck` | Nur TypeScript-Typprüfung                    |
 | `npm test`        | Unit-Tests einmal ausführen (auch mit `APP_BASE`) |
 | `npm run test:live` | Engine-Tests gegen die echte Horizons-API    |
-| `npm run snapshot` | Anfangszustände neu von Horizons laden (`-- 2026-06-01` für ein Datum) |
+| `npm run snapshot` | Startzustand J2000.0 neu von Horizons laden     |
+| `npm run months` | Monatsdateien 1972-02 bis 2050-01 von Horizons laden (fehlende ergänzen) |
 | `npm run build:engine` | Engine nach `engine/dist/` übersetzen     |
 
 ## Bedienung
@@ -91,9 +93,8 @@ Die Tests prüfen den Unterpfad, daher sollten sie vor einer Veröffentlichung a
 | AltGr+D                | Debug-Modus umschalten          |
 | AltGr+S                | Schema-Ansicht umschalten (nur mit Debug-Modus) |
 | AltGr+P                | Pause umschalten                |
-| AltGr+Z                | Zurücksetzen                    |
+| AltGr+Z                | Ansicht zurücksetzen            |
 | AltGr+F                | Fokus lösen                     |
-| AltGr+H                | Von JPL Horizons laden (nur Dev-Server) |
 | AltGr+Umschalt+U       | Panel ein-/ausklappen           |
 
 ## Projektstruktur
@@ -101,8 +102,9 @@ Die Tests prüfen den Unterpfad, daher sollten sie vor einer Veröffentlichung a
 ```
 index.html              HTML-Gerüst und UI-Elemente
 engine/                 Eigenständige N-Körper-Engine, siehe engine/README.md
-public/data/            Statischer Snapshot der Anfangszustände (npm run snapshot)
-scripts/                Skript zum Erzeugen des Snapshots
+public/data/            Startzustand J2000.0 (npm run snapshot)
+public/data/months/     Horizons-Zustände je Monatserster (npm run months)
+scripts/                Skripte zum Erzeugen von Snapshot und Monatsdateien
 src/
   main.ts               Einstiegspunkt: Renderer, Kamera, UI, Animationsschleife
   style.css             Styles für Overlay und Labels
@@ -115,8 +117,9 @@ src/
     observerLine.ts     Kameraposition auf der Linie Beobachter → Fokus
     trail.ts            Ringpuffer für Bahnspuren
     snapshot.ts         Laden und Prüfen des Snapshots
+    monthlyData.ts      Monatsbereich, Dateiadressen, Datums- und Uhrzeitfeld
     persistence.ts      Speichern und Wiederherstellen des Simulationszustands im Browser
-    time.ts             Datumsformat aus der Engine-Epoche
+    time.ts             Zeitraffer und Schwelle für die Uhrzeitanzeige
     schematic.ts        Geometrie der Schema-Ansicht: Sichtkegel, Fensterposition, Zoom-Umrechnung
   scene/                three.js-Darstellung
     solarSystem.ts      Aufbau der Szene, Bahnspuren, Ringe, Positionsupdate
@@ -144,12 +147,12 @@ tests/                  Vitest-Tests für die App-Logik (Engine-Tests in engine/
   verlässlich, weil der Zeitschritt sie nur grob auflöst. Details und Messwerte: [engine/README.md](engine/README.md).
 - Der Zeitschritt richtet sich nach dem kürzesten Umlauf (Phobos). Bei sehr hohem Zeitraffer läuft die
   Simulation daher langsamer als angezeigt; die App weist darauf hin.
-- Der Snapshot gilt für das Datum seiner Erzeugung. Ein Datum davor oder weit danach lädst du über den
-  Horizons-Button oder mit `npm run snapshot`.
-- Der Horizons-Abruf zur Laufzeit funktioniert nur im Dev-Server (`npm run dev`), weil Horizons keine
-  CORS-Header sendet und Vite die Anfrage über `<Basispfad>/horizons-api` weiterleitet. Der Proxy erlaubt doppelt so viele
-  Verbindungen wie es Körper gibt. Die Abfrage (Körper, Zeitpunkt in TDB und UTC, Ergebnisse je Körper) steht
-  in der Browser-Konsole.
+- Ohne gespeicherten Zustand startet die App bei J2000.0 (`public/data/snapshot.json`). Andere Zeitpunkte
+  zwischen 01.02.1972 und 01.01.2050 wählst du im Datumsfeld. Planeten und Erdmond liegen nach bis zu einem Monat
+  Vorrechnen wenige km neben Horizons, innere Monde verlieren dabei schon die Phase (Messwerte in
+  [engine/README.md](engine/README.md)).
+- Die Monatsdateien (936 Stück, je etwa 8 KB) sind im Repository enthalten. Neu erzeugt werden sie nur, wenn sich der
+  Katalog oder das Format ändert (`npm run months` nach dem Löschen von `public/data/months/`).
 - Die Rotation der Körper ist für J2000.0 festgelegt (Polrichtung fest, ohne Präzession). Der Nullmeridian folgt
   der Zeit, ist aber nur nahe J2000.0 exakt.
 

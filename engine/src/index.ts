@@ -21,7 +21,13 @@ export { VelocityVerlet } from './integrators/VelocityVerlet.js';
 export { RungeKutta4 } from './integrators/RungeKutta4.js';
 export { createIntegrator } from './integrators/index.js';
 
-export { HorizonsClient, HORIZONS_API_URL, interpretResponse } from './astronomy/HorizonsClient.js';
+export {
+  HorizonsClient,
+  HORIZONS_API_URL,
+  SERIES_CHUNK_SIZE,
+  interpretResponse,
+  interpretSeriesResponse,
+} from './astronomy/HorizonsClient.js';
 export type { HorizonsClientOptions, GetStatesOptions, StateVectorSet, FetchLike } from './astronomy/HorizonsClient.js';
 export { parseHorizonsVectorResult } from './astronomy/HorizonsParser.js';
 export type { HorizonsVectorTable, HorizonsVectorRow } from './astronomy/HorizonsParser.js';

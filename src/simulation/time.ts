@@ -1,5 +1,4 @@
-import { SECONDS_PER_DAY, epochToUtc } from '../../engine/src/index.js';
-import type { Epoch } from '../../engine/src/index.js';
+import { SECONDS_PER_DAY } from '../../engine/src/index.js';
 
 export function secondsFromDays(days: number): number {
   return days * SECONDS_PER_DAY;
@@ -28,19 +27,3 @@ export function showsTimeOfDay(daysPerSecond: number): boolean {
   return daysPerSecond * 24 < TIME_OF_DAY_THRESHOLD_HOURS_PER_SECOND;
 }
 
-export function formatSimDate(epoch: Epoch, withTime = false): string {
-  const date = epochToUtc(epoch);
-  const dateText = date.toLocaleDateString('de-DE', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-  if (!withTime) return dateText;
-  const timeText = date.toLocaleTimeString('de-DE', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  });
-  return `${dateText}, ${timeText}`;
-}

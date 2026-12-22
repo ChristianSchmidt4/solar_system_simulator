@@ -108,6 +108,22 @@ Schritts sind (ein Restschritt je Stück), bleiben die Erhaltungsgrößen unver�
 statt −3,42e−11). Die Phase der schnellsten Monde ändert sich aber: nach einem Jahr 3 913 km bei Phobos
 (≈ 41 % des Bahnradius). Wer reproduzierbare Positionen braucht, wählt die Dauer als Vielfaches des Schritts.
 
+**Vorrechnen ab einem Monatsersten.** Die App startet einen gewählten Tag ab der Horizons-Monatsdatei des
+Monats und rechnet bis dahin vor. Messung: Zustände vom 01.03.1985 bis 01.04.1985 (31 Tage, 48 Körper, Schritt
+≈ 276 s) gerechnet und mit den Horizons-Zuständen vom 01.04.1985 verglichen (`tests/monthlyData.test.ts`):
+
+| Körper                                   | Abweichung nach 31 Tagen |
+| ---------------------------------------- | ------------------------ |
+| Sonne, Erde, Mars, Saturn, Pluto, Ceres  | unter 1 km               |
+| Mond, Venus, Jupiter, Charon, Nix, Hydra | 1,5 bis 3,5 km           |
+| Merkur, Uranus, Neptun                   | 8 bis 14 km              |
+| Titan, Iapetus, Oberon, Titania, Triton  | 80 bis 1 800 km          |
+| Phobos, Io, Europa, Ganymed, Enceladus   | 5 600 bis 109 000 km     |
+| Amalthea, Thebe, Metis, Mimas, Janus, Pan und weitere innere Saturnmonde | 190 000 bis 360 000 km (Phase verloren) |
+
+Für Planeten, Zwergplaneten und den Erdmond ist das Vorrechnen über höchstens einen Monat genau. Innere Monde
+verlieren wegen der fehlenden Abplattung (J2) und des groben Schritts schon innerhalb eines Monats die Phase.
+
 **Rechenzeit.** Etwa 0,007 ms pro Schritt bei 34 Körpern in Node (1000 Schritte ≈ 7 ms). Im Browser und
 auf anderer Hardware kann das abweichen.
 
@@ -164,8 +180,13 @@ belegt keinen Slot, die anderen Körper laufen weiter. Optional gibt `log(messag
 `HorizonsTimeMismatchError`). Mit `onMissingEphemeris: 'exclude'` werden Körper ohne Ephemeride
 ausgelassen, statt abzubrechen.
 
-Im Browser sendet Horizons keine CORS-Header. Die App leitet Anfragen im Dev-Server über einen Vite-Proxy
-(`baseUrl`) weiter. Im Produktionsbuild braucht man dafür einen eigenen Proxy.
+`getStateVectorSeries(bodyId, epochs)` lädt einen Körper zu vielen Zeitpunkten mit mehreren `TLIST`-Einträgen je
+Anfrage, in Blöcken zu höchstens `SERIES_CHUNK_SIZE` (50). Horizons beantwortet längere Listen ohne Fehlermeldung
+nur teilweise (gemessen: 80 von 100 Zeilen), daher muss die Zeilenzahl genau der Zahl der Zeitpunkte entsprechen
+und jeder zurückgegebene Zeitpunkt wird geprüft. Das Skript `npm run months` nutzt das für die Monatsdateien der App.
+
+Im Browser sendet Horizons keine CORS-Header. Die App fragt Horizons deshalb zur Laufzeit nicht ab, sondern lädt
+die vorab erzeugten Monatsdateien.
 
 ## Validierung
 

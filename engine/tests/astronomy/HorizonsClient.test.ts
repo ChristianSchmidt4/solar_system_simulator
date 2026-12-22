@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HorizonsClient } from '../../src/astronomy/HorizonsClient.js';
+import { HorizonsClient, SERIES_CHUNK_SIZE } from '../../src/astronomy/HorizonsClient.js';
 import type { FetchLike } from '../../src/astronomy/HorizonsClient.js';
 import {
   HorizonsApiError,
@@ -313,5 +313,41 @@ describe('HorizonsClient: Parallelität und Cache', () => {
     const c = client(fetchImpl, { cache: true });
     await expect(c.getStateVector('399', J2000)).rejects.toThrow();
     await expect(c.getStateVector('399', J2000)).resolves.toBeDefined();
+  });
+});
+
+describe('HorizonsClient: Zeitreihen', () => {
+  /** Fake-fetch, der für jede angefragte Zeit eine Zeile mit x = JD − 2451545 liefert. */
+  function seriesFetch(calls: string[], dropLast = false): FetchLike {
+    const template = okBody();
+    return (url) => {
+      calls.push(url);
+      const jds = queryOf(url).get('TLIST')!.split(' ').map((s) => Number(s.replaceAll("'", '')));
+      const used = dropLast ? jds.slice(0, -1) : jds;
+      const rows = used.map((jd) => `${jd.toFixed(9)}, A.D. x, ${jd - 2451545}, 2, 3, 4, 5, 6,`).join('\n');
+      const body = JSON.parse(template) as { result: string };
+      body.result = body.result.replace(/\$\$SOE[\s\S]*?\$\$EOE/, () => `$$SOE\n${rows}\n$$EOE`);
+      return Promise.resolve(response({ body: JSON.stringify(body) }));
+    };
+  }
+
+  it('fragt mehrere Zeitpunkte per TLIST an und teilt in Blöcke', async () => {
+    const calls: string[] = [];
+    const epochs = Array.from({ length: SERIES_CHUNK_SIZE + 3 }, (_, i) => epochFromTdbSeconds(i * 86400));
+    const states = await client(seriesFetch(calls)).getStateVectorSeries('399', epochs);
+    expect(calls).toHaveLength(2);
+    expect(queryOf(calls[0]!).get('TLIST')!.split(' ')).toHaveLength(SERIES_CHUNK_SIZE);
+    expect(states).toHaveLength(epochs.length);
+    states.forEach((s, i) => {
+      expect(s.epoch).toBe(epochs[i]);
+      expect(s.position.x).toBeCloseTo(i, 6);
+    });
+  });
+
+  it('erkennt, wenn Horizons weniger Zeilen liefert als angefragt', async () => {
+    const epochs = [epochFromTdbSeconds(0), epochFromTdbSeconds(86400)];
+    await expect(client(seriesFetch([], true)).getStateVectorSeries('399', epochs)).rejects.toThrow(
+      HorizonsTimeMismatchError,
+    );
   });
 });

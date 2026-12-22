@@ -1,4 +1,4 @@
-import { SolarSystemSimulation } from '../../engine/src/index.js';
+import { SolarSystemSimulation, differenceSeconds } from '../../engine/src/index.js';
 import type {
   BodyStateVector,
   CelestialBodyState,
@@ -42,13 +42,6 @@ export class SimulationRunner {
 
   initializeFromStates(epoch: Epoch, states: Iterable<BodyStateVector>): void {
     this.sim.initializeFromStates(epoch, states);
-    this.stepSeconds = this.chooseStep();
-    this.sim.setTimeStep(this.stepSeconds);
-  }
-
-  /** Lädt Anfangszustände für `date` (UTC) direkt von Horizons. Benötigt Netzwerkzugriff. */
-  async initializeFromHorizons(date: Date, signal?: AbortSignal): Promise<void> {
-    await this.sim.initialize(date, signal);
     this.stepSeconds = this.chooseStep();
     this.sim.setTimeStep(this.stepSeconds);
   }
@@ -146,6 +139,19 @@ export class SimulationRunner {
       if (onSample) onSample(this.sim.getState());
     }
     return { simulatedSeconds: target, limited: target < seconds };
+  }
+
+  /**
+   * Simuliert vorwärts bis `target`, höchstens `maxSteps` Integrationsschritte pro Aufruf.
+   * Liefert die danach noch fehlenden Sekunden (0 = Ziel erreicht). Liegt `target` nicht in der Zukunft,
+   * geschieht nichts.
+   */
+  advanceTo(target: Epoch, maxSteps: number = MAX_STEPS_PER_ADVANCE): number {
+    const remaining = differenceSeconds(target, this.epoch);
+    if (!(remaining > 0)) return 0;
+    const part = Math.min(remaining, Math.max(1, Math.floor(maxSteps)) * this.stepSeconds);
+    this.sim.simulate(part, this.stepSeconds);
+    return Math.max(0, remaining - part);
   }
 
   /**
