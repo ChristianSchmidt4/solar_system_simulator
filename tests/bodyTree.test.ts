@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODIES, SUN_ID, findBody } from '../src/simulation/bodies';
-import { buildBodyTree } from '../src/simulation/bodyTree';
+import { buildBodyTree, flattenBodyTree } from '../src/simulation/bodyTree';
 import type { BodyTreeNode } from '../src/simulation/bodyTree';
 
 function flatten(nodes: readonly BodyTreeNode[]): string[] {
@@ -39,6 +39,24 @@ describe('buildBodyTree', () => {
     const moon = findBody('301')!;
     const earth = findBody('399')!;
     expect(() => buildBodyTree([moon, earth])).toThrow(RangeError);
+  });
+});
+
+describe('flattenBodyTree', () => {
+  it('beginnt mit der Sonne und enthält alle Körper', () => {
+    const order = flattenBodyTree(buildBodyTree(BODIES));
+    expect(order[0]!.id).toBe(SUN_ID);
+    expect(order).toHaveLength(BODIES.length);
+  });
+
+  it('behält die Baumreihenfolge der Monde', () => {
+    const moonIds = flattenBodyTree(buildBodyTree(BODIES))
+      .filter((def) => def.kind === 'moon')
+      .map((def) => def.id);
+    const earthMoon = moonIds.indexOf('301');
+    const jupiterMoon = moonIds.indexOf('516');
+    expect(earthMoon).toBeGreaterThanOrEqual(0);
+    expect(earthMoon).toBeLessThan(jupiterMoon);
   });
 });
 

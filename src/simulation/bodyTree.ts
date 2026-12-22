@@ -29,6 +29,11 @@ export function buildBodyTree(bodies: readonly BodyDefinition[]): BodyTreeNode[]
   return roots;
 }
 
+/** Alle Körper in Baumreihenfolge (Eltern vor Kindern, Geschwister in ihrer Reihenfolge). */
+export function flattenBodyTree(roots: readonly BodyTreeNode[]): BodyDefinition[] {
+  return roots.flatMap((node) => [node.def, ...flattenBodyTree(node.children)]);
+}
+
 function distanceOrder(a: BodyDefinition, b: BodyDefinition): number {
   if (a.semiMajorAxisKm === undefined || b.semiMajorAxisKm === undefined) return 0;
   return a.semiMajorAxisKm - b.semiMajorAxisKm;

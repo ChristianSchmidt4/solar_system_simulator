@@ -4,7 +4,7 @@ import { differenceSeconds, epochFromTdbSeconds, epochFromUtc, epochToUtc } from
 import type { Epoch } from '../engine/src/index.js';
 import { BODIES, findBody, findBodyBySlug } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
-import { buildBodyTree } from './simulation/bodyTree';
+import { buildBodyTree, flattenBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
 import { fovFromSliderExponent, formatFov, sliderExponentFromFov } from './simulation/fov';
 import { formatDegrees, formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
@@ -132,6 +132,16 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 appEl.appendChild(renderer.domElement);
+const skyLabelLayer = createLabelLayer();
+const bodyLabelLayer = createLabelLayer();
+const moonLabelLayer = createLabelLayer();
+
+function createLabelLayer(): HTMLDivElement {
+  const layer = document.createElement('div');
+  layer.className = 'label-layer';
+  appEl.appendChild(layer);
+  return layer;
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000005);
@@ -155,7 +165,7 @@ async function loadSkyCatalog(): Promise<void> {
     const label = document.createElement('div');
     label.className = 'label constellation';
     label.textContent = constellation.name;
-    appEl.appendChild(label);
+    skyLabelLayer.appendChild(label);
     constellationLabels.set(constellation.id, { label, position: constellationLabelPosition(constellation) });
   }
   syncSky();
@@ -650,14 +660,19 @@ function revealInTree(id: string): void {
 
 const labels = new Map<string, HTMLDivElement>();
 const schematicLabels = new Map<string, HTMLDivElement>();
-for (const def of BODIES) {
+const treeOrder = flattenBodyTree(buildBodyTree(BODIES));
+const labelOrder = [
+  ...treeOrder.filter((def) => def.kind !== 'moon').map((def) => ({ def, layer: bodyLabelLayer })),
+  ...treeOrder.filter((def) => def.kind === 'moon').map((def) => ({ def, layer: moonLabelLayer })),
+];
+for (const { def, layer } of labelOrder) {
   const label = document.createElement('div');
   label.className = 'label';
   label.textContent = def.name;
-  appEl.appendChild(label);
+  layer.appendChild(label);
   labels.set(def.id, label);
   const schematicLabel = label.cloneNode(true) as HTMLDivElement;
-  appEl.appendChild(schematicLabel);
+  layer.appendChild(schematicLabel);
   schematicLabels.set(def.id, schematicLabel);
 }
 
