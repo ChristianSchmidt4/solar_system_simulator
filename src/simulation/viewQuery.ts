@@ -1,11 +1,12 @@
 import { DISPLAY_SCALE_DEFAULT, DISPLAY_SCALE_MAX, DISPLAY_SCALE_MIN } from './layout';
+import { FOV_MAX_DEG, FOV_MIN_DEG } from './fov';
 
 export const FOCUS_PARAM = 'focus';
 export const OBSERVER_PARAM = 'observer';
 
 /** Wertebereiche wie die Schieberegler in `index.html`. */
 const SPEED_RANGE = { min: -3.16, max: 3 };
-const FOV_RANGE = { min: 1, max: 75 };
+const FOV_RANGE = { min: FOV_MIN_DEG, max: FOV_MAX_DEG };
 
 /** Ansicht und Darstellung, so wie sie in der Adresszeile stehen. Körper als Slugs, z. B. "earth". */
 export interface ViewParams {

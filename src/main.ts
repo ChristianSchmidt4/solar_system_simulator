@@ -6,6 +6,7 @@ import { BODIES, findBody, findBodyBySlug } from './simulation/bodies';
 import type { BodyDefinition, BodyKind } from './simulation/bodies';
 import { buildBodyTree } from './simulation/bodyTree';
 import type { BodyTreeNode } from './simulation/bodyTree';
+import { fovFromSliderExponent, formatFov, sliderExponentFromFov } from './simulation/fov';
 import { formatDegrees, formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import {
   DISPLAY_SCALE_DEFAULT,
@@ -260,7 +261,7 @@ function currentView(): ViewParams {
     focusSlug: slugOf(state.focusId),
     observerSlug: slugOf(state.observerId),
     speed: Number(speedInput.value),
-    fov: Number(fovInput.value),
+    fov: fovFromSliderExponent(Number(fovInput.value)),
     paused: state.paused,
     music: musicToggle.checked,
     orbits: orbitsToggle.checked,
@@ -294,7 +295,7 @@ function presentIdOf(slug: string | null): string | null {
 function applyView(view: ViewParams): void {
   speedInput.value = String(view.speed);
   syncSpeed();
-  fovInput.value = String(view.fov);
+  fovInput.value = String(sliderExponentFromFov(view.fov));
   syncFov();
   setPaused(view.paused);
   setToggle(musicToggle, view.music);
@@ -957,9 +958,9 @@ speedInput.addEventListener('input', syncSpeed);
 speedInput.addEventListener('change', syncViewQuery);
 
 function syncFov(): void {
-  camera.fov = Number(fovInput.value);
+  camera.fov = fovFromSliderExponent(Number(fovInput.value));
   camera.updateProjectionMatrix();
-  fovLabel.textContent = `${fovInput.value}°`;
+  fovLabel.textContent = formatFov(camera.fov);
 }
 
 /** Blickwinkel-Slider: gehalten mit der Maus oder kurz nach jeder Änderung (Tastatur), dann wie Zoomen. */
