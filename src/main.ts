@@ -1069,6 +1069,7 @@ debugToggle.addEventListener('change', () => {
   if (!debugToggle.checked) clearDistanceChart();
   solarSystem.setArrowsVisible(debugToggle.checked);
   solarSystem.setRotationsVisible(debugToggle.checked);
+  solarSystem.setMarkersVisible(debugToggle.checked);
   updateArrows();
   updateDebug();
   syncSchematicToggle();
@@ -1377,6 +1378,7 @@ syncTextures();
 syncSky();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
+solarSystem.setMarkersVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;
 fpsDisplayEl.hidden = !debugToggle.checked;
 syncSchematicToggle();

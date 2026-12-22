@@ -54,6 +54,7 @@ export class SolarSystem {
   private orbitsVisible = true;
   private arrowsVisible = false;
   private rotationsVisible = false;
+  private markersVisible = false;
   private texturesVisible = true;
   private displayScale = 1;
   private observedId: string | null = null;
@@ -79,6 +80,7 @@ export class SolarSystem {
       skin?.setTextured(this.texturesVisible);
       shape.add(surface?.object ?? mesh);
       const marker = createCenterMarker(def);
+      marker.visible = this.markersVisible;
       shape.add(marker);
       const ring = def.ringRadii ? createRing(def) : undefined;
       const ringTexture = RING_TEXTURES[def.id];
@@ -244,6 +246,12 @@ export class SolarSystem {
       view.skin?.setTextured(visible);
       view.ringSkin?.setTextured(visible);
     }
+  }
+
+  /** Kreuz im Körperinneren (Debug-Modus). */
+  setMarkersVisible(visible: boolean): void {
+    this.markersVisible = visible;
+    for (const view of this.views.values()) view.marker.visible = visible;
   }
 
   /** Rotationsachse und Gitterkugel (Debug-Modus). */
