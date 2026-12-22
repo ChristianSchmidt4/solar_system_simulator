@@ -69,6 +69,7 @@ import {
   sliderFromHalfExtent,
 } from './simulation/schematic';
 import { OverlayFade } from './simulation/fade';
+import { FpsCounter, formatFps } from './simulation/fps';
 
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}data/snapshot.json`;
 const SYNC_INTERVAL_MS = 5000;
@@ -121,6 +122,8 @@ const cameraInputs: Record<CameraAxis, HTMLInputElement> = {
 };
 const cameraPosEl = getEl<HTMLDivElement>('camera-pos');
 const zoomDisplayEl = getEl<HTMLDivElement>('zoom-display');
+const fpsDisplayEl = getEl<HTMLDivElement>('fps-display');
+const fpsCounter = new FpsCounter();
 const observerEl = getEl<HTMLSpanElement>('observer');
 dateInput.min = DATE_INPUT_MIN;
 const dateNoteEl = getEl<HTMLParagraphElement>('date-note');
@@ -1020,9 +1023,19 @@ function updateArrows(): void {
   }
 }
 
+/** Bildrate im Debug-Modus, aktualisiert nur, wenn sich der gerundete Wert ändert. */
+function updateFps(frameMs: number): void {
+  const fps = fpsCounter.push(frameMs);
+  if (fps === null) return;
+  const text = formatFps(fps);
+  if (fpsDisplayEl.textContent !== text) fpsDisplayEl.textContent = text;
+}
+
 debugToggle.addEventListener('change', () => {
   lastDebugText = null;
   cameraPosEl.hidden = !debugToggle.checked;
+  fpsDisplayEl.hidden = !debugToggle.checked;
+  fpsCounter.reset();
   if (!debugToggle.checked) clearDistanceChart();
   solarSystem.setArrowsVisible(debugToggle.checked);
   solarSystem.setRotationsVisible(debugToggle.checked);
@@ -1244,6 +1257,7 @@ let last = performance.now();
 
 function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.1);
+  if (debugToggle.checked) updateFps(now - last);
   last = now;
   updateOverlays(dt * 1000, rotating || panning || wheelPending || fovHeld || fovPending);
   wheelPending = false;
@@ -1332,6 +1346,7 @@ syncTextures();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;
+fpsDisplayEl.hidden = !debugToggle.checked;
 syncSchematicToggle();
 syncVisibilityUi();
 void startFromSnapshot();

@@ -373,7 +373,18 @@ body.ui-collapsed #info {
   color: #e8ecf5;
 }
 
-body.ui-collapsed #zoom-display {
+#fps-display {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #e8ecf5;
+}
+
+#fps-display[hidden] {
+  display: none;
+}
+
+body.ui-collapsed #zoom-display,
+body.ui-collapsed #fps-display {
   display: none;
 }
 
