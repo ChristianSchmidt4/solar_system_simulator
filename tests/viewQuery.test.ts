@@ -15,6 +15,7 @@ const VIEW: ViewParams = {
   labels: true,
   grid: true,
   textures: false,
+  sky: false,
   debug: true,
   schematic: true,
   scale: 0.5,
@@ -27,7 +28,7 @@ describe('readViewQuery', () => {
   it('liest alle Ansichtsparameter', () => {
     expect(
       readViewQuery(
-        '?focus=mars&observer=earth&speed=1.5&fov=40&paused=1&music=0&orbits=0&labels=1&grid=1&textures=0&debug=1&schematic=1&scale=0.5&collapsed=1&hidden=moon,phobos&offset=-0.25',
+        '?focus=mars&observer=earth&speed=1.5&fov=40&paused=1&music=0&orbits=0&labels=1&grid=1&textures=0&sky=0&debug=1&schematic=1&scale=0.5&collapsed=1&hidden=moon,phobos&offset=-0.25',
         KNOWN,
       ),
     ).toEqual(VIEW);
@@ -74,7 +75,7 @@ describe('mergeViewQuery', () => {
 describe('writeViewQuery', () => {
   it('schreibt alle Ansichtsparameter', () => {
     expect(writeViewQuery('', VIEW)).toBe(
-      '?focus=mars&observer=earth&speed=1.5&fov=40&paused=1&music=0&orbits=0&labels=1&grid=1&textures=0&debug=1&schematic=1&scale=0.5&collapsed=1&hidden=moon,phobos&offset=-0.25',
+      '?focus=mars&observer=earth&speed=1.5&fov=40&paused=1&music=0&orbits=0&labels=1&grid=1&textures=0&sky=0&debug=1&schematic=1&scale=0.5&collapsed=1&hidden=moon,phobos&offset=-0.25',
     );
   });
 

@@ -162,9 +162,11 @@ Die Checkbox „Oberflächentexturen anzeigen“ schaltet alle Karten und Ringte
 Der Sternenhimmel ist keine Textur, sondern wird aus Katalogdaten gezeichnet: 41 410 Sterne bis Helligkeit 8 aus
 dem HYG-Like-Subset von AT-HYG v3.2 (CC BY-SA 4.0, `public/data/stars.json`) sowie 88 Sternbilder mit Linien und
 deutschen Namen aus d3-celestial (BSD-3-Clause, `public/data/constellations.json`). Erzeugt mit `npm run sky`.
-Die Sternbildlinien und -namen hängen an der Checkbox „Namen anzeigen“. Die Sterne sind im Äquatorsystem J2000.0
-eingetragen (oben liegt der Himmelsnordpol, Achsen aus `src/simulation/sky.ts`, Umrechnung aus der Engine).
-Der Schalter wird gespeichert (Format-Version 5). Stände der Versionen 3 und 4 werden übernommen, ältere verworfen.
+Die Checkbox „Himmelsgewölbe anzeigen“ steht oberste Ebene der Körperliste, direkt über der Sonne. Sie blendet Sterne,
+Sternbildlinien und Sternbild-Namen gemeinsam aus. „Namen anzeigen“ betrifft nur die Körpernamen. Die Sterne sind im
+Äquatorsystem J2000.0 eingetragen (oben liegt der Himmelsnordpol, Achsen aus `src/simulation/sky.ts`, Umrechnung aus
+der Engine). Der Schalter steht in der Adresse (`sky=1` bzw. `sky=0`) und wird wie die übrigen Anzeigeoptionen im
+gespeicherten Ansichtsstand festgehalten, nicht im Simulationszustand.
 
 Die Erdkarte liegt lokal unter `public/textures/earth_8k.jpg` (NASA Blue Marble 2002, Public Domain, 8192×4096,
 Nullmeridian in der Bildmitte). Sonne, Planeten, Pluto und Mond laden ihre Oberflächenkarte zur Laufzeit von

@@ -158,7 +158,7 @@ async function loadSkyCatalog(): Promise<void> {
     appEl.appendChild(label);
     constellationLabels.set(constellation.id, { label, position: constellationLabelPosition(constellation) });
   }
-  syncConstellations();
+  syncSky();
 }
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 200000);
@@ -269,6 +269,7 @@ function currentView(): ViewParams {
     labels: labelsToggle.checked,
     grid: gridToggle.checked,
     textures: texturesToggle.checked,
+    sky: skyToggle.checked,
     debug: debugToggle.checked,
     schematic: schematicToggle.checked,
     scale: displayScale,
@@ -304,6 +305,7 @@ function applyView(view: ViewParams): void {
   setToggle(labelsToggle, view.labels);
   setToggle(gridToggle, view.grid);
   setToggle(texturesToggle, view.textures);
+  setToggle(skyToggle, view.sky);
   setScale(view.scale);
   const kept = new Set([view.focusSlug, view.observerSlug].flatMap((slug) => {
     const def = slug === null ? undefined : findBodyBySlug(slug);
@@ -515,6 +517,7 @@ function resetView(): void {
   setToggle(labelsToggle, true);
   setToggle(gridToggle, false);
   setToggle(texturesToggle, true);
+  setToggle(skyToggle, true);
   setScale(DISPLAY_SCALE_DEFAULT);
   setToggle(debugToggle, false);
   if (!state.observerId) {
@@ -534,6 +537,22 @@ resetButton.addEventListener('click', () => {
 const selectButtons = new Map<string, HTMLButtonElement>();
 const visibilityBoxes = new Map<string, HTMLInputElement>();
 const treeItems = new Map<string, HTMLLIElement>();
+
+/** Himmelsgewölbe als Eintrag unter der Sonne, ohne eigenen Aufklapp-Knopf und ohne Fokus. */
+function createSkyItem(): HTMLLIElement {
+  const item = document.createElement('li');
+  item.setAttribute('role', 'treeitem');
+  const row = document.createElement('div');
+  row.className = 'tree-row';
+  const spacer = document.createElement('span');
+  spacer.className = 'toggle spacer';
+  const label = document.createElement('label');
+  label.className = 'sky-label';
+  label.append(skyToggle, ' Himmelsgewölbe anzeigen');
+  row.append(spacer, label);
+  item.appendChild(row);
+  return item;
+}
 
 function createTreeItem(node: BodyTreeNode): HTMLLIElement {
   const item = document.createElement('li');
@@ -608,6 +627,13 @@ function createTreeItem(node: BodyTreeNode): HTMLLIElement {
   return item;
 }
 
+const skyToggle = document.createElement('input');
+skyToggle.id = 'show-sky';
+skyToggle.type = 'checkbox';
+skyToggle.className = 'visibility';
+skyToggle.checked = true;
+
+bodyListEl.appendChild(createSkyItem());
 for (const root of buildBodyTree(BODIES)) bodyListEl.appendChild(createTreeItem(root));
 
 /** Klappt alle Vorfahren auf, damit der fokussierte Körper in der Liste sichtbar ist. */
@@ -1000,7 +1026,11 @@ musicToggle.addEventListener('change', () => {
 });
 
 labelsToggle.addEventListener('change', () => {
-  syncConstellations();
+  syncViewQuery();
+});
+
+skyToggle.addEventListener('change', () => {
+  syncSky();
   syncViewQuery();
 });
 
@@ -1056,11 +1086,11 @@ function syncSchematicToggle(): void {
 
 function syncTextures(): void {
   solarSystem.setTexturesVisible(texturesToggle.checked);
-  starfield.visible = texturesToggle.checked;
 }
 
-function syncConstellations(): void {
-  constellationLines.visible = labelsToggle.checked;
+function syncSky(): void {
+  starfield.visible = skyToggle.checked;
+  constellationLines.visible = skyToggle.checked;
 }
 
 schematicToggle.addEventListener('change', () => {
@@ -1157,13 +1187,14 @@ function followObserver(): void {
 /** Namen in der 3D-Ansicht; im Schema-Modus zusätzlich Namen im Schema-Fenster. 3D-Namen unter dem Fenster bleiben aus. */
 function updateLabels(): void {
   const visible = labelsToggle.checked;
+  const sky = skyToggle.checked;
   const schema = schemaStrength > 0;
   const rect = panelRect(window.innerWidth);
   for (const { label, position } of constellationLabels.values()) {
     tmp.copy(position).project(camera);
     const left = ((tmp.x + 1) / 2) * window.innerWidth;
     const top = ((-tmp.y + 1) / 2) * window.innerHeight;
-    const onScreen = visible && tmp.z < 1 && !(schema && isInPanel(left, top, rect));
+    const onScreen = sky && tmp.z < 1 && !(schema && isInPanel(left, top, rect));
     placeLabel(label, onScreen, left, top);
   }
   for (const view of BODIES.map((def) => solarSystem.get(def.id))) {
@@ -1343,6 +1374,7 @@ function frame(now: number): void {
 solarSystem.setOrbitsVisible(orbitsToggle.checked);
 setScale(displayScale);
 syncTextures();
+syncSky();
 solarSystem.setArrowsVisible(debugToggle.checked);
 solarSystem.setRotationsVisible(debugToggle.checked);
 cameraPosEl.hidden = !debugToggle.checked;

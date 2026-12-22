@@ -21,6 +21,8 @@ export interface ViewParams {
   readonly labels: boolean;
   readonly grid: boolean;
   readonly textures: boolean;
+  /** Himmelsgewölbe mit Sternen, Sternbildlinien und Sternbild-Namen. */
+  readonly sky: boolean;
   readonly debug: boolean;
   readonly schematic: boolean;
   readonly scale: number;
@@ -44,6 +46,7 @@ export const DEFAULT_VIEW: ViewParams = {
   labels: true,
   grid: false,
   textures: true,
+  sky: true,
   debug: false,
   schematic: false,
   scale: DISPLAY_SCALE_DEFAULT,
@@ -87,6 +90,7 @@ export function readViewQuery(search: string, knownSlugs: ReadonlySet<string>): 
     labels: flag('labels'),
     grid: flag('grid'),
     textures: flag('textures'),
+    sky: flag('sky'),
     debug: flag('debug'),
     schematic: flag('schematic'),
     scale: number('scale', { min: DISPLAY_SCALE_MIN, max: DISPLAY_SCALE_MAX }),
@@ -115,6 +119,7 @@ export function writeViewQuery(search: string, view: ViewParams): string {
   params.set('labels', bit(view.labels));
   params.set('grid', bit(view.grid));
   params.set('textures', bit(view.textures));
+  params.set('sky', bit(view.sky));
   params.set('debug', bit(view.debug));
   params.set('schematic', bit(view.schematic));
   params.set('scale', String(Number(view.scale.toPrecision(6))));

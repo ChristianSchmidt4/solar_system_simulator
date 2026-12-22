@@ -152,7 +152,7 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   Gespeichert wird alle 5 s (`SYNC_INTERVAL_MS`) und nach einem Sprung über das Datumsfeld.
   Schreibfehler werden ignoriert.
 - Die Adresse ist die einzige Persistenz der Ansicht (`src/simulation/viewQuery.ts`): `focus`, `observer`, `speed`,
-  `fov`, `paused`, `music`, `orbits`, `labels`, `grid`, `textures`, `debug`, `schematic`, `scale`, `collapsed`,
+  `fov`, `paused`, `music`, `orbits`, `labels`, `grid`, `textures`, `sky`, `debug`, `schematic`, `scale`, `collapsed`,
   `hidden` (ausgeblendete Körper-Slugs) und `offset` (Kameraversatz auf der Linie Beobachter → Fokus). Die freie Kamera
   steht nicht in der Adresse. Ungültige Werte werden verworfen. Geschrieben wird per `replaceState` bei jeder
   Änderung und alle 5 s (`SYNC_INTERVAL_MS` in `src/main.ts`).
