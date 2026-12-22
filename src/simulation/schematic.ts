@@ -105,6 +105,28 @@ export function projectToEcliptic(v: Vec3): Point2 {
 }
 
 /**
+ * Bogen mit Radius `radius` um den Standort, über das Sichtfeld (±`halfAngle` um die Blickrichtung), `steps` Segmente.
+ * `null`, wenn die Blickrichtung senkrecht zur Ebene steht.
+ */
+export function arcPoints(
+  center: Point2,
+  forward: Point2,
+  halfAngle: number,
+  radius: number,
+  steps: number,
+): readonly Point2[] | null {
+  const norm = Math.hypot(forward.x, forward.y);
+  if (norm < MIN_PLANAR_FORWARD) return null;
+  const base = Math.atan2(forward.y, forward.x);
+  const points: Point2[] = [];
+  for (let k = 0; k <= steps; k++) {
+    const angle = base - halfAngle + (2 * halfAngle * k) / steps;
+    points.push({ x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) });
+  }
+  return points;
+}
+
+/**
  * Die beiden Ränder des Sichtfelds in der Ebene, jeweils `length` vom Standort entfernt. Der Strahl ist offen,
  * es gibt keine Abschlusskante. `null`, wenn die Blickrichtung senkrecht zur Ebene steht.
  */

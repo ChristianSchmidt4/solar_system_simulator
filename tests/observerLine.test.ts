@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LINE_START_CLEARANCE,
   clampLineOffset,
   eyeOnObserverLine,
   lineOffsetOf,
   observerLineDirection,
   observerLineLength,
-  startLineOffset,
   zoomLineOffset,
 } from '../src/simulation/observerLine';
 
@@ -20,12 +18,6 @@ describe('observerLineDirection', () => {
 
   it('liefert null, wenn Beobachter und Fokus zusammenfallen', () => {
     expect(observerLineDirection(observer, observer)).toBeNull();
-  });
-});
-
-describe('startLineOffset', () => {
-  it('liegt Radius plus 1 km vor dem Beobachter zum Fokus hin', () => {
-    expect(startLineOffset(2)).toBeCloseTo(-(2 + LINE_START_CLEARANCE), 12);
   });
 });
 

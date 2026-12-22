@@ -10,7 +10,9 @@ import { fovFromSliderExponent, formatFov, sliderExponentFromFov } from './simul
 import { formatDegrees, formatDistance, formatPeriod, formatSpeed, formatVectorKm, parseKm } from './simulation/format';
 import {
   DISPLAY_SCALE_DEFAULT,
+  cameraNearScene,
   displayOffset,
+  displayRadius,
   sceneToKm,
   scaleFromSliderExponent,
   sliderExponentFromScale,
@@ -21,7 +23,6 @@ import {
   eyeOnObserverLine,
   observerLineDirection,
   observerLineLength,
-  startLineOffset,
   zoomLineOffset,
 } from './simulation/observerLine';
 import { DistanceHistory } from './simulation/distanceHistory';
@@ -711,19 +712,15 @@ function observerLine(): ObserverLine | null {
 /** Versatz der Kamera entlang der Linie vom Beobachter aus, negativ zwischen Beobachter und Fokus. Nur Start und Mausrad ändern ihn. */
 let lineOffset = 0;
 
-/** Anfangsposition: Beobachter + Radius + 1 km auf der Linie zum Fokus; ohne Linie in der bisherigen Blickrichtung. */
+/** Anfangsposition: im Mittelpunkt des Beobachters auf der Linie zum Fokus; ohne Linie in der bisherigen Blickrichtung. */
 function placeCameraAtObserver(): void {
   if (!state.observerId) return;
   const observer = solarSystem.get(state.observerId).group.getWorldPosition(new THREE.Vector3());
   const radius = renderedRadius(state.observerId);
   const line = observerLine();
   if (line) {
-    lineOffset = startLineOffset(radius);
-    const direction = observerLineDirection(line.observer, line.focus);
-    if (direction) {
-      const eye = eyeOnObserverLine(line.observer, direction, lineOffset);
-      camera.position.set(eye.x, eye.y, eye.z);
-    }
+    lineOffset = 0;
+    camera.position.copy(line.observer);
     controls.target.copy(line.focus);
   } else {
     const view = camera.position.clone().sub(observer);
@@ -760,10 +757,20 @@ function zoomOnObserverLine(deltaY: number): void {
   lineOffset = zoomLineOffset(lineOffset, length, deltaY, focusRadius, controls.maxDistance, controls.zoomSpeed);
 }
 
+/** Nahe Schnittebene: 4 × Anzeige-Radius des Beobachters, sonst 100.000 km. Nur bei Beobachter- oder Größenänderung. */
+function updateCameraNear(): void {
+  const observer = state.observerId ? findBody(state.observerId) : undefined;
+  const near = cameraNearScene(observer ? displayRadius(observer, displayScale) : null);
+  if (camera.near === near) return;
+  camera.near = near;
+  camera.updateProjectionMatrix();
+}
+
 function setObserver(id: string | null): void {
   state.observerId = id;
   lastObserverPosition = null;
   solarSystem.setObserved(id);
+  updateCameraNear();
   fitSchematicToPair();
   syncObserverUi();
   syncViewQuery();
@@ -945,6 +952,7 @@ function setScale(scale: number): void {
   scaleInput.value = String(sliderExponentFromScale(scale));
   solarSystem.setDisplayScale(scale);
   scaleLabel.textContent = formatScale(scale);
+  updateCameraNear();
 }
 
 scaleInput.addEventListener('input', () => {
@@ -1305,6 +1313,7 @@ function frame(now: number): void {
       fovDeg: camera.fov,
       aspect: camera.aspect,
       halfExtent: schematicHalfExtent,
+      near: camera.near,
       panelHeightPx: PANEL_SIZE_PX,
       link: line ? { observer: line.observer, focus: line.focus } : null,
     });

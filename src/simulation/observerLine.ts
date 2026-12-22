@@ -1,11 +1,6 @@
 import type { Vec3 } from '../../engine/src/index.js';
-import { kmToScene } from './layout';
-
 /** Abstand der Kamera über den Radius des Beobachters hinaus, in Szenen-Einheiten (Beobachter = Fokus). */
 export const OBSERVER_CLEARANCE = 1;
-
-/** Abstand der Startkamera vor der Beobachter-Kugel: 1 km. */
-export const LINE_START_CLEARANCE = kmToScene(1);
 
 /** Länge der Strecke Beobachter → Fokus. */
 export function observerLineLength(observer: Vec3, focus: Vec3): number {
@@ -21,11 +16,6 @@ export function observerLineDirection(observer: Vec3, focus: Vec3): Vec3 | null 
     y: (observer.y - focus.y) / length,
     z: (observer.z - focus.z) / length,
   };
-}
-
-/** Startversatz vom Beobachter: knapp vor seiner Kugel, zum Fokus hin, sodass der Beobachter hinter der Kamera liegt. */
-export function startLineOffset(observerRadius: number): number {
-  return -(observerRadius + LINE_START_CLEARANCE);
 }
 
 /** Kameraposition: Beobachter plus `offset` entlang der Richtung. Negativ liegt zwischen Beobachter und Fokus. */

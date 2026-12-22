@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BODIES } from '../simulation/bodies';
 import { kmToScene } from '../simulation/layout';
-import { fadeAlpha, frustumEdges, horizontalHalfAngle, projectToEcliptic, schematicRadius } from '../simulation/schematic';
+import { arcPoints, fadeAlpha, frustumEdges, horizontalHalfAngle, projectToEcliptic, schematicRadius } from '../simulation/schematic';
 import type { Point2 } from '../simulation/schematic';
 
 const CIRCLE_SEGMENTS = 40;
@@ -10,6 +10,9 @@ const CONE_COLOR = 0xcfe3ff;
 const CONE_FILL_ALPHA = 0.16;
 const CONE_EDGE_ALPHA = 0.7;
 const CONE_LENGTH_FACTOR = 2;
+const NEAR_ARC_STEPS = 32;
+const NEAR_ARC_COLOR = 0xff8a8a;
+const NEAR_ARC_OPACITY = 0.8;
 const LINK_COLOR = 0xffd98a;
 const LINK_DASH_FRACTION = 0.02;
 const TRAIL_OPACITY = 0.35;
@@ -33,6 +36,8 @@ export interface SchematicInput {
   readonly aspect: number;
   /** Halbe Kantenlänge des Ausschnitts in Szenen-Einheiten (orthografische Projektion). */
   readonly halfExtent: number;
+  /** Nahe Schnittebene der Kamera in Szenen-Einheiten; sie wird als Bogen um die Kamera gezeichnet. */
+  readonly near: number;
   readonly panelHeightPx: number;
   readonly link: { readonly observer: THREE.Vector3; readonly focus: THREE.Vector3 } | null;
 }
@@ -46,9 +51,11 @@ export class SchematicView {
   private readonly conePositions = new THREE.BufferAttribute(new Float32Array(3 * 2 * (CONE_STEPS + 1)), 3);
   private readonly linkPositions = new THREE.BufferAttribute(new Float32Array(6), 3);
   private readonly linkMaterial = new THREE.LineDashedMaterial({ color: LINK_COLOR, transparent: true });
+  private readonly nearPositions = new THREE.BufferAttribute(new Float32Array(3 * (NEAR_ARC_STEPS + 1)), 3);
   private readonly fill: THREE.Mesh;
   private readonly edges: THREE.LineSegments;
   private readonly link: THREE.Line;
+  private readonly nearArc: THREE.Line;
   private readonly baseOpacity = new Map<THREE.Material, number>();
 
   constructor() {
@@ -116,7 +123,13 @@ export class SchematicView {
     this.baseOpacity.set(this.linkMaterial, 1);
     this.link = new THREE.Line(linkGeometry, this.linkMaterial);
 
-    for (const object of [this.fill, this.edges, this.link]) {
+    const nearGeometry = new THREE.BufferGeometry();
+    nearGeometry.setAttribute('position', this.nearPositions);
+    const nearMaterial = new THREE.LineBasicMaterial({ color: NEAR_ARC_COLOR, transparent: true, opacity: NEAR_ARC_OPACITY });
+    this.baseOpacity.set(nearMaterial, NEAR_ARC_OPACITY);
+    this.nearArc = new THREE.Line(nearGeometry, nearMaterial);
+
+    for (const object of [this.fill, this.edges, this.link, this.nearArc]) {
       object.frustumCulled = false;
       this.object.add(object);
     }
@@ -153,7 +166,15 @@ export class SchematicView {
     const length = CONE_LENGTH_FACTOR * input.halfExtent;
     const eye = projectToEcliptic(input.eye);
     const forward = { x: input.target.x - input.eye.x, y: input.target.z - input.eye.z };
-    const edges = frustumEdges(eye, forward, horizontalHalfAngle(input.fovDeg, input.aspect), length);
+    const halfAngle = horizontalHalfAngle(input.fovDeg, input.aspect);
+    const arc = arcPoints(eye, forward, halfAngle, input.near, NEAR_ARC_STEPS);
+    this.nearArc.visible = arc !== null;
+    if (arc) {
+      arc.forEach((p, i) => writePlanePoint(this.nearPositions, i, p));
+      this.nearPositions.needsUpdate = true;
+    }
+
+    const edges = frustumEdges(eye, forward, halfAngle, length);
     this.fill.visible = edges !== null;
     this.edges.visible = edges !== null;
     if (edges) {

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ASTRONOMICAL_UNIT_KM } from '../engine/src/index.js';
 import {
   AU_SCALE,
+  CAMERA_NEAR_KM,
   DISPLAY_SCALE_MAX,
   DISPLAY_SCALE_MIN,
+  OBSERVER_NEAR_RADII,
+  cameraNearScene,
   displayOffset,
   displayRadius,
   kmToScene,
@@ -17,6 +20,16 @@ import {
 describe('kmToScene', () => {
   it('bildet 1 AU auf AU_SCALE ab', () => {
     expect(kmToScene(ASTRONOMICAL_UNIT_KM)).toBeCloseTo(AU_SCALE, 9);
+  });
+});
+
+describe('cameraNearScene', () => {
+  it('liegt ohne Beobachter bei 100.000 km', () => {
+    expect(cameraNearScene(null)).toBeCloseTo(kmToScene(CAMERA_NEAR_KM), 12);
+  });
+
+  it('liegt mit Beobachter bei dem Vielfachen seines Anzeige-Radius', () => {
+    expect(cameraNearScene(0.3)).toBeCloseTo(OBSERVER_NEAR_RADII * 0.3, 12);
   });
 });
 

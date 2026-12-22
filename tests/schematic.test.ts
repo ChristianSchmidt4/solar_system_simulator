@@ -8,6 +8,7 @@ import {
   SCHEMATIC_FIT_MARGIN,
   SCHEMATIC_MAX_HALF_EXTENT,
   SCHEMATIC_MIN_HALF_EXTENT,
+  arcPoints,
   fadeAlpha,
   fitHalfExtent,
   formatSchematicScale,
@@ -142,6 +143,25 @@ describe('horizontalHalfAngle', () => {
 describe('projectToEcliptic', () => {
   it('verwirft die Höhe über der Ekliptik', () => {
     expect(projectToEcliptic({ x: 3, y: 9, z: -4 })).toEqual({ x: 3, y: -4 });
+  });
+});
+
+describe('arcPoints', () => {
+  it('liegt auf dem Radius um den Standort', () => {
+    const points = arcPoints({ x: 3, y: -2 }, { x: 0, y: 1 }, 0.7, 4, 16)!;
+    for (const p of points) expect(Math.hypot(p.x - 3, p.y + 2)).toBeCloseTo(4, 10);
+  });
+
+  it('spannt das Sichtfeld symmetrisch um die Blickrichtung', () => {
+    const points = arcPoints({ x: 0, y: 0 }, { x: 1, y: 0 }, Math.PI / 4, 2, 8)!;
+    expect(points[0]!.x).toBeCloseTo(2 * Math.SQRT1_2, 12);
+    expect(points[0]!.y).toBeCloseTo(-2 * Math.SQRT1_2, 12);
+    expect(points[8]!.y).toBeCloseTo(2 * Math.SQRT1_2, 12);
+    expect(points[4]!.x).toBeCloseTo(2, 12);
+  });
+
+  it('liefert null, wenn die Blickrichtung in der Ebene keine Richtung hat', () => {
+    expect(arcPoints({ x: 0, y: 0 }, { x: 0, y: 0 }, 0.5, 1, 8)).toBeNull();
   });
 });
 

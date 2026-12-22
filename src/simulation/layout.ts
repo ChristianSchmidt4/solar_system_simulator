@@ -25,6 +25,17 @@ export function displayRadius(body: { visualRadius: number; radiusKm?: number },
   return base * scale;
 }
 
+/** Nahe Schnittebene der Kamera ohne Beobachter, in km. */
+export const CAMERA_NEAR_KM = 100000;
+
+/** Nahe Schnittebene mit Beobachter, in Vielfachen seines Anzeige-Radius. */
+export const OBSERVER_NEAR_RADII = 4;
+
+/** Nahe Schnittebene in Szenen-Einheiten; `observerRadius` ist der Anzeige-Radius des Beobachters, `null` ohne Beobachter. */
+export function cameraNearScene(observerRadius: number | null): number {
+  return observerRadius === null ? kmToScene(CAMERA_NEAR_KM) : OBSERVER_NEAR_RADII * observerRadius;
+}
+
 /** Ob der Körper als Punkt gezeichnet wird: seine Kugel erschiene kleiner als `POINT_MARKER_MAX_RADIUS_RAD`. */
 export function showsPointMarker(radiusScene: number, distanceScene: number): boolean {
   return radiusScene < distanceScene * POINT_MARKER_MAX_RADIUS_RAD;

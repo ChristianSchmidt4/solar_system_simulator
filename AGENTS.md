@@ -96,10 +96,14 @@ Basispfad: `APP_BASE=/solar_system_simulator/ npm run typecheck && APP_BASE=/sol
   (`src/simulation/observerLine.ts`) und schaut auf den Fokus. Drehen und Verschieben sind dann aus. Nur das
   Mausrad ändert den Versatz entlang der Linie (`lineOffset` in `src/main.ts`); die Kamera bewegt sich sonst nur
   mit den Körpern mit. Zwischen Beobachter und Fokus und darüber hinaus ist alles erlaubt, bis zum Fokus.
-  Start: Beobachter-Radius + 1 km vor dem Beobachter, zum Fokus hin (`startLineOffset`).
+  Start: im Mittelpunkt des Beobachters (Versatz 0).
+- Nahe Schnittebene der Kamera (`updateCameraNear` in `src/main.ts`, Werte in `src/simulation/layout.ts`): Mit Beobachter
+  4 × sein Anzeige-Radius, ohne Beobachter 100.000 km. Neu gesetzt wird nur beim Setzen oder Lösen des Beobachters und
+  beim Größen-Schieberegler, nicht pro Frame.
 - Der fokussierte Körper zeigt keine Bahnspur (`setFocused` in `SolarSystem`).
 - Die Schema-Ansicht (Checkbox nur mit Debug-Modus) ist ein eigenes Fenster oben mittig. Es rendert mit einer
-  orthografischen Kamera von oben und nur Layer `SCHEMATIC_LAYER` (1), die 3D-Ansicht bleibt unverändert. Sichtkegel,
+  orthografischen Kamera von oben und nur Layer `SCHEMATIC_LAYER` (1), die 3D-Ansicht bleibt unverändert. Sichtkegel
+  (mit Bogen der nahen Schnittebene `camera.near` um die Kamera, `arcPoints`),
   Fensterposition und Zoom-Umrechnung stehen in `src/simulation/schematic.ts` (mit Tests). Der Zoom wird nicht gespeichert.
   Die Mitte des Fensters ist der Beobachter (x/z der Gruppe), ohne Beobachter der Ursprung (Baryzentrum).
   Das Schema zeigt genau die Körper, die im Baum eingeschaltet und simuliert sind (`SolarSystem.isShown`), unabhängig
